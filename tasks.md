@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 5: complete and pushed, awaiting owner approval (then merge into `main`) |
-| **Last completed task** | 5.6.3: Phase 5 verified, committed and pushed |
-| **Next task** | After approval: merge `feature/phase-5-ai-service` → `main`, then Phase 6 task 6.1.1 |
+| **Current phase** | Phase 6: complete and pushed, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 6.6.6: Phase 6 verified, committed and pushed |
+| **Next task** | After approval: merge `feature/phase-6-knowledge-base` → `main`, then Phase 7 task 7.1.1 |
 | **Last updated** | 2026-11-28 |
 
 ### Phase Overview
@@ -45,8 +45,8 @@
 | 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ✅ Completed & approved (merged into `main`) |
 | 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ✅ Completed & approved (merged into `main`) |
 | 4 | Machine Management & Dashboard | ✅ Completed & approved (merged into `main`) |
-| 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ✅ Completed (awaiting approval to merge) |
-| 6 | Knowledge Base: Document Ingestion & Management | ⬜ Pending |
+| 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ✅ Completed & approved (merged into `main`) |
+| 6 | Knowledge Base: Document Ingestion & Management | ✅ Completed (awaiting approval to merge) |
 | 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ⬜ Pending |
 | 8 | Live Web RAG (Tavily Discovery & Extraction) | ⬜ Pending |
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ⬜ Pending |
@@ -140,9 +140,9 @@ Everything the project owner must do personally. Each item is also flagged insid
 | M6 | Choose a strong `JWT_SECRET` and place it in `server/.env` | Phase 2 | ✅ |
 | M7 | Generate a shared `INTERNAL_API_KEY` and place it in both `server/.env` and `ai-service/.env` | Phase 5 | ✅ (identical in both .env files, verified) |
 | M8 | Create a Google AI Studio account and a Gemini API key, placed in `ai-service/.env` | Phase 5 / 9 | ✅ (key verified against the Gemini API) |
-| M9 | Allow the first-time download of the BGE embedding (~130 MB) and reranker (~1.1 GB) models from Hugging Face | Phase 6 / 7 | ⬜ |
+| M9 | Allow the first-time download of the BGE embedding (~130 MB) and reranker (~1.1 GB) models from Hugging Face | Phase 6 / 7 | 🔄 BGE embedding model downloaded ✅; reranker (~1.1 GB) downloads in Phase 7 |
 | M10 | Create a Tavily account and an API key (free tier), placed in `ai-service/.env` | Phase 8 | ⬜ |
-| M11 | Provide 2–5 sample PDF manuals you are legally allowed to use, for testing and demonstration | Phase 6 | ⬜ |
+| M11 | Provide 2–5 sample PDF manuals you are legally allowed to use, for testing and demonstration | Phase 6 | ⬜ Optional: fictional sample manuals were generated instead (`docs/sample-manuals`); real manuals you may use are still welcome |
 | M12 | Install Postman (optional but recommended) | Phase 2 | ⬜ Optional: import `docs/postman/YantraMitra.postman_collection.json` |
 | M13 | Review and approve the screenshots and README before the final push | Phase 13 | ⬜ |
 
@@ -339,47 +339,47 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** Users can upload PDFs that are extracted, chunked, embedded, and stored in ChromaDB (and added to the BM25 index), with full lifecycle management.
 
 #### 6.1 Upload (Express)
-- ⬜ **6.1.1** `POST /api/documents/upload` with Multer: PDF-only validation (MIME + magic bytes), size limit, sanitised filenames
-- ⬜ **6.1.2** Store files under `storage/uploads/<userId>/` and compute a SHA-256 checksum for duplicate detection
-- ⬜ **6.1.3** Capture metadata: title, document type, manufacturer, model, category, revision, linked machine
-- ⬜ **6.1.4** Create the `Document` record with status `queued` and trigger ingestion asynchronously
+- ✅ **6.1.1** `POST /api/documents/upload` with Multer: PDF-only validation (MIME + magic bytes), size limit, sanitised filenames: *Multer: PDF MIME + extension + `%PDF-` signature check, 25 MB limit, random file names; rejected uploads leave no files*
+- ✅ **6.1.2** Store files under `storage/uploads/<userId>/` and compute a SHA-256 checksum for duplicate detection: *SHA-256 duplicate detection per user (409 names the existing document)*
+- ✅ **6.1.3** Capture metadata: title, document type, manufacturer, model, category, revision, linked machine: *linking a machine fills manufacturer / model / category*
+- ✅ **6.1.4** Create the `Document` record with status `queued` and trigger ingestion asynchronously: *processing runs on a single background worker in the AI service*
 
 #### 6.2 Extraction & Chunking (FastAPI)
-- ⬜ **6.2.1** PyMuPDF text extraction that preserves page numbers
-- ⬜ **6.2.2** Heading/section detection (font size/weight heuristics, PDF outline/TOC when available)
-- ⬜ **6.2.3** Text cleaning (headers/footers, hyphenation, whitespace)
-- ⬜ **6.2.4** Structure-aware chunking (section-based, then recursive splitting via LangChain text splitters; overlap), with each chunk tagged with page range and section path
-- ⬜ **6.2.5** Error-code / identifier extraction per chunk (regex patterns such as `E-012`, `ALM 401`, `F0003`) stored as chunk metadata for boosting (as a delimited string, because ChromaDB metadata values must be scalars)
-- ⬜ **6.2.6** Handle scanned/image-only PDFs: detect and mark as "no extractable text" (OCR listed as future work)
+- ✅ **6.2.1** PyMuPDF text extraction that preserves page numbers: *PyMuPDF, 1-based page numbers kept per line*
+- ✅ **6.2.2** Heading/section detection (font size/weight heuristics, PDF outline/TOC when available): *font-size / bold heuristics + PDF outline*
+- ✅ **6.2.3** Text cleaning (headers/footers, hyphenation, whitespace): *running headers/footers and page numbers removed; hyphenated line breaks joined*
+- ✅ **6.2.4** Structure-aware chunking (section-based, then recursive splitting via LangChain text splitters; overlap), with each chunk tagged with page range and section path: *sections → RecursiveCharacterTextSplitter (1000 chars, 150 overlap); page range + section per chunk*
+- ✅ **6.2.5** Error-code / identifier extraction per chunk (regex patterns such as `E-012`, `ALM 401`, `F0003`) stored as chunk metadata for boosting (as a delimited string, because ChromaDB metadata values must be scalars): *normalised codes (`ALM 2104` → `ALM2104`) stored as `|ALM2104|`*
+- ✅ **6.2.6** Handle scanned/image-only PDFs: detect and mark as "no extractable text" (OCR listed as future work): *detected and reported as "scanned images; OCR is a future improvement"*
 
 #### 6.3 Embeddings, Vector Storage & BM25 Index
-- ⬜ **6.3.1** Load `BAAI/bge-small-en-v1.5` once at startup (384-dim, normalised) 👤 (M9)
-- ⬜ **6.3.2** Create the ChromaDB collection `yantramitra_chunks` with cosine distance (`hnsw:space = cosine`). Embeddings are computed by our BGE model and passed in explicitly; ChromaDB's default embedding function is not used.
-- ⬜ **6.3.3** Chunk metadata schema: `user_id`, `document_id`, `chunk_index`, `page_start`, `page_end`, `section`, `title`, `manufacturer`, `model`, `category`, `revision`, `doc_type`, `source_type`, `source_url`, `error_codes`
-- ⬜ **6.3.4** Batch embedding and `upsert` with deterministic chunk IDs (`<document_id>:<chunk_index>`)
-- ⬜ **6.3.5** BM25 index manager (`rank_bm25.BM25Okapi`): rebuilt from ChromaDB chunk text and metadata at startup; incrementally refreshed (rebuilt for the affected user) after ingest, delete, or re-index; optional snapshot to `BM25_CACHE_DIR` to speed up restarts
-- ⬜ **6.3.6** Report ingestion progress/status back to Express (status callback or polling)
+- ✅ **6.3.1** Load `BAAI/bge-small-en-v1.5` once at startup (384-dim, normalised) 👤 (M9): *loaded in a background thread at startup; ~25 s from cache on this PC (first run includes ~130 MB download)*
+- ✅ **6.3.2** Create the ChromaDB collection `yantramitra_chunks` with cosine distance (`hnsw:space = cosine`). Embeddings are computed by our BGE model and passed in explicitly; ChromaDB's default embedding function is not used.
+- ✅ **6.3.3** Chunk metadata schema: `user_id`, `document_id`, `chunk_index`, `page_start`, `page_end`, `section`, `title`, `manufacturer`, `model`, `category`, `revision`, `doc_type`, `source_type`, `source_url`, `error_codes`
+- ✅ **6.3.4** Batch embedding and `upsert` with deterministic chunk IDs (`<document_id>:<chunk_index>`)
+- ✅ **6.3.5** BM25 index manager (`rank_bm25.BM25Okapi`): rebuilt from ChromaDB chunk text and metadata at startup; incrementally refreshed (rebuilt for the affected user) after ingest, delete, or re-index; optional snapshot to `BM25_CACHE_DIR` to speed up restarts: *per-user BM25Okapi, rebuilt lazily when stale; snapshot reused after restart only if chunk ids match*
+- ✅ **6.3.6** Report ingestion progress/status back to Express (status callback or polling): *AI service POSTs status to `/api/internal/documents/:id/status` (internal key); polling fallback + reconcile for jobs lost in a restart*
 
 #### 6.4 Document Management
-- ⬜ **6.4.1** `GET /api/documents` (filters: status, type, machine; pagination)
-- ⬜ **6.4.2** `GET /api/documents/:id` (metadata view) *(additional endpoint; see D7)*
-- ⬜ **6.4.3** `DELETE /api/documents/:id`: deletes the file, the MongoDB record, **all ChromaDB chunks for that document** (`collection.delete(where={"document_id": ...})`), and refreshes the BM25 index
-- ⬜ **6.4.4** `POST /api/documents/:id/reindex`: removes old chunks from ChromaDB, re-ingests, and refreshes the BM25 index
-- ⬜ **6.4.5** Revision tracking (new revision of an existing manual) and source tracking
+- ✅ **6.4.1** `GET /api/documents` (filters: status, type, machine; pagination)
+- ✅ **6.4.2** `GET /api/documents/:id` (metadata view) *(additional endpoint; see D7)*: *incl. revision links (replaces / superseded by)*
+- ✅ **6.4.3** `DELETE /api/documents/:id`: deletes the file, the MongoDB record, **all ChromaDB chunks for that document** (`collection.delete(where={"document_id": ...})`), and refreshes the BM25 index: *vectors first, then file, then record; refused (503) while the AI service is down so nothing is orphaned*
+- ✅ **6.4.4** `POST /api/documents/:id/reindex`: removes old chunks from ChromaDB, re-ingests, and refreshes the BM25 index
+- ✅ **6.4.5** Revision tracking (new revision of an existing manual) and source tracking: *`previousRevision` link on upload; detail view shows both directions*
 
 #### 6.5 Frontend
-- ⬜ **6.5.1** Knowledge Base page (overview: document count, indexed chunks, categories)
-- ⬜ **6.5.2** Document Management page: upload form with metadata, drag-and-drop, progress bar
-- ⬜ **6.5.3** Document list with status badges (queued / processing / indexed / failed), auto-refresh of status
-- ⬜ **6.5.4** Document detail drawer (metadata, chunk count, revision, source); delete with confirmation; re-index
+- ✅ **6.5.1** Knowledge Base page (overview: document count, indexed chunks, categories): *stats, pipeline explainer, recent documents, coverage by type and manufacturer*
+- ✅ **6.5.2** Document Management page: upload form with metadata, drag-and-drop, progress bar: *drag & drop, client-side checks, upload progress bar*
+- ✅ **6.5.3** Document list with status badges (queued / processing / indexed / failed), auto-refresh of status: *auto-refresh every 3 s while anything is queued/processing; processing stage shown*
+- ✅ **6.5.4** Document detail drawer (metadata, chunk count, revision, source); delete with confirmation; re-index
 
 #### 6.6 Verification
-- ⬜ **6.6.1** Ingest sample manuals 👤 (M11); inspect stored chunks and metadata with an inspection script / `GET /internal/debug/collection` (ChromaDB has no built-in dashboard)
-- ⬜ **6.6.2** Verify that duplicate uploads are detected
-- ⬜ **6.6.3** Verify that delete and re-index leave no orphan chunks in ChromaDB or the BM25 index
-- ⬜ **6.6.4** Verify that data persists across an AI-service restart (ChromaDB on disk; BM25 rebuilt)
-- ⬜ **6.6.5** Unit tests for the chunker and error-code extractor (pytest)
-- ⬜ **6.6.6** Commit, push, update `tasks.md`, post the Phase 6 completion report
+- ✅ **6.6.1** Ingest sample manuals 👤 (M11); inspect stored chunks and metadata with an inspection script / `GET /internal/debug/collection` (ChromaDB has no built-in dashboard): *synthetic manuals in `docs/sample-manuals`; chunks inspected via `GET /internal/debug/chunks`; `npm run verify:documents` 34/34*
+- ✅ **6.6.2** Verify that duplicate uploads are detected
+- ✅ **6.6.3** Verify that delete and re-index leave no orphan chunks in ChromaDB or the BM25 index
+- ✅ **6.6.4** Verify that data persists across an AI-service restart (ChromaDB on disk; BM25 rebuilt): *ChromaDB data survived a restart; BM25 rebuilt lazily; upload while AI service down → clear "re-index" failure, recovered after restart*
+- ✅ **6.6.5** Unit tests for the chunker and error-code extractor (pytest): *pytest 81/81 (chunker, error codes, tokenizer, extraction, ingestion API, path-traversal, BM25 isolation)*
+- ✅ **6.6.6** Commit, push, update `tasks.md`, post the Phase 6 completion report: *pushed to `feature/phase-6-knowledge-base`; browser checks 27/27*
 
 ---
 
@@ -660,3 +660,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-28 | Phase 2 approved and merged. Phase 3 complete: design tokens, UI component library, sidebar/topbar layout, auth context + guards, landing/login/register/404/dashboard shell, placeholders for later pages. JWT kept in localStorage (trade-off documented in `lib/tokenStorage.js`). Verified with 29 automated browser checks (test users removed from Atlas afterwards) |
 | 2026-11-28 | Phase 3 approved and merged. Phase 4 complete: Machines CRUD API + dashboard stats API, machines list/detail/form UI, live dashboard with charts. Fixed mobile chart overflow and an uncapped error-code total. Added task 12.1.5 (bundle code-splitting) |
 | 2026-11-28 | Phase 4 approved and merged. Phase 5 complete: FastAPI app factory, structured logging, error format, internal-key security, body-size limit, all Pydantic contracts, internal endpoint stubs (501), Gemini status check, Node `aiClient` with timeouts/retries/error mapping, `/api/system/ai-status`. Tests: pytest 50/50, verify:ai 13/13, earlier suites unchanged |
+| 2026-11-28 | Phase 5 approved and merged. Phase 6 complete: PDF extraction, structure-aware chunking, error-code tagging, BGE embeddings, ChromaDB storage, per-user BM25 index, ingestion worker with status callbacks, document upload/list/detail/delete/re-index/stats API, Knowledge Base + Document Management pages. Fixed: Axios sending FormData as JSON, table header escaping its scroll box on mobile, sample-manual header stripping on 2-page PDFs. Verified: pytest 81, verify:documents 34, browser 27, restart/outage recovery |

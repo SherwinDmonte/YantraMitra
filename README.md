@@ -34,6 +34,8 @@ npm run install:all
 # 2. Create the Python virtual environment
 cd ai-service
 py -3.11 -m venv .venv
+# CPU-only PyTorch first (much smaller than the CUDA build)
+.\.venv\Scripts\python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
 cd ..
 
@@ -45,6 +47,9 @@ copy client\.env.example client\.env
 # 4. Start all services (opens three terminal windows)
 npm run dev
 ```
+
+The first start of the AI service downloads the BGE embedding model (~130 MB) from Hugging Face.
+Sample manuals for trying the knowledge base are in [docs/sample-manuals](docs/sample-manuals) (fictional machines).
 
 | Service | URL |
 | ------- | --- |
