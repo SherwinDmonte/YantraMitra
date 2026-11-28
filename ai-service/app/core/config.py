@@ -2,9 +2,10 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # ai-service/ directory. Relative storage paths are resolved against it so the
 # service behaves the same no matter which folder it is started from.
@@ -19,13 +20,25 @@ class Settings(BaseSettings):
     )
 
     # Service
+    environment: str = "development"
     host: str = "127.0.0.1"
     port: int = 8000
-    internal_api_key: str = ""
+    log_level: str = "INFO"
+    # Shared secret that Express sends in X-Internal-API-Key (must match server/.env).
+    internal_api_key: str = Field(min_length=32)
+    # Largest accepted request body (internal calls carry text/metadata, never files).
+    max_request_bytes: int = Field(default=2 * 1024 * 1024, ge=1024)
 
-    # External APIs (validated when first used in later phases)
+    # LLM: Google Gemini
     gemini_api_key: str = ""
-    gemini_model: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    # Tried in order when the primary model is overloaded (HTTP 503) or rate-limited.
+    gemini_fallback_models: Annotated[list[str], NoDecode] = [
+        "gemini-2.5-flash-lite",
+        "gemini-3.5-flash-lite",
+    ]
+
+    # Live web search: Tavily
     tavily_api_key: str = ""
 
     # ChromaDB (embedded, persistent)
@@ -54,6 +67,33 @@ class Settings(BaseSettings):
     @classmethod
     def _resolve_path(cls, value: Path) -> Path:
         return value if value.is_absolute() else (SERVICE_DIR / value).resolve()
+
+    @field_validator("gemini_api_key", "tavily_api_key", "internal_api_key", mode="before")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("gemini_model", mode="before")
+    @classmethod
+    def _default_model(cls, value: str) -> str:
+        # An empty GEMINI_MODEL= line in .env falls back to the default.
+        return value.strip() if isinstance(value, str) and value.strip() else "gemini-2.5-flash"
+
+    @field_validator("gemini_fallback_models", mode="before")
+    @classmethod
+    def _split_models(cls, value):
+        # Accept "a,b,c" from .env as well as a JSON list.
+        if isinstance(value, str) and not value.strip().startswith("["):
+            return [m.strip() for m in value.split(",") if m.strip()]
+        return value
+
+    @property
+    def gemini_configured(self) -> bool:
+        return bool(self.gemini_api_key)
+
+    @property
+    def tavily_configured(self) -> bool:
+        return bool(self.tavily_api_key)
 
 
 @lru_cache
