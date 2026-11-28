@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 3: complete and pushed, awaiting owner approval (then merge into `main`) |
-| **Last completed task** | 3.5.3: Phase 3 verified, committed and pushed |
-| **Next task** | After approval: merge `feature/phase-3-frontend-core` → `main`, then Phase 4 task 4.1.1 |
+| **Current phase** | Phase 4: complete and pushed, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 4.4.3: Phase 4 verified, committed and pushed |
+| **Next task** | After approval: merge `feature/phase-4-machines-dashboard` → `main`, then Phase 5 task 5.1.1 |
 | **Last updated** | 2026-11-28 |
 
 ### Phase Overview
@@ -43,8 +43,8 @@
 | - | ----- | ------ |
 | 1 | Project Foundation, Local Environment & Version Control | ✅ Completed & approved (merged into `main`) |
 | 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ✅ Completed & approved (merged into `main`) |
-| 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ✅ Completed (awaiting approval to merge) |
-| 4 | Machine Management & Dashboard | ⬜ Pending |
+| 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ✅ Completed & approved (merged into `main`) |
+| 4 | Machine Management & Dashboard | ✅ Completed (awaiting approval to merge) |
 | 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ⬜ Pending |
 | 6 | Knowledge Base: Document Ingestion & Management | ⬜ Pending |
 | 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ⬜ Pending |
@@ -273,27 +273,27 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** Users can manage their machines and see an informative dashboard.
 
 #### 4.1 Machines API
-- ⬜ **4.1.1** `POST /api/machines`
-- ⬜ **4.1.2** `GET /api/machines` (pagination, filter by category, search by manufacturer/model)
-- ⬜ **4.1.3** `GET /api/machines/:id`
-- ⬜ **4.1.4** `PUT /api/machines/:id`
-- ⬜ **4.1.5** `DELETE /api/machines/:id` (handle linked sessions safely)
-- ⬜ **4.1.6** Ownership enforcement on every endpoint
+- ✅ **4.1.1** `POST /api/machines`
+- ✅ **4.1.2** `GET /api/machines` (pagination, filter by category, search by manufacturer/model): *pagination, category filter, regex-escaped search across name/manufacturer/model/serial/location, sort; includes per-machine session counts*
+- ✅ **4.1.3** `GET /api/machines/:id`: *includes linked sessions (latest 10 + total) and documents*
+- ✅ **4.1.4** `PUT /api/machines/:id`: *partial update; `null` clears optional fields; duplicate serial → 409*
+- ✅ **4.1.5** `DELETE /api/machines/:id` (handle linked sessions safely): *sessions keep their machine snapshot and are unlinked; documents unlinked, not deleted*
+- ✅ **4.1.6** Ownership enforcement on every endpoint: *other users' machines return 404 (verified)*
 
 #### 4.2 Dashboard API
-- ⬜ **4.2.1** `GET /api/dashboard/stats` (total sessions, machines analysed, documents uploaded, recent error codes, recent reports, recent activity) via MongoDB aggregation *(an additional endpoint not in the original API list; see Decision D7)*
+- ✅ **4.2.1** `GET /api/dashboard/stats` (total sessions, machines analysed, documents uploaded, recent error codes, recent reports, recent activity) via MongoDB aggregation *(an additional endpoint not in the original API list; see Decision D7)*: *totals, recent reports, distinct error codes (normalised), documents, merged activity feed, 30-day series in the user's time zone, sessions by category*
 
 #### 4.3 Frontend
-- ⬜ **4.3.1** Machines list page (cards/table, filters, empty state)
-- ⬜ **4.3.2** Add/Edit machine form (category selector incl. all 12 categories, validation)
-- ⬜ **4.3.3** Machine detail view (linked sessions and documents)
-- ⬜ **4.3.4** Dashboard: stat cards, recent reports, recent error codes, uploaded documents, recent activity, "Start Troubleshooting" quick action
-- ⬜ **4.3.5** Simple data visualisation (e.g. sessions over time, sessions by machine category)
+- ✅ **4.3.1** Machines list page (cards/table, filters, empty state): *filters stored in URL (survive reload), skeletons, empty / no-match / error states*
+- ✅ **4.3.2** Add/Edit machine form (category selector incl. all 12 categories, validation): *category picker with all 12 categories; "Other" requires an equipment type*
+- ✅ **4.3.3** Machine detail view (linked sessions and documents): *new route `/machines/:machineId`; delete confirmation explains kept sessions*
+- ✅ **4.3.4** Dashboard: stat cards, recent reports, recent error codes, uploaded documents, recent activity, "Start Troubleshooting" quick action
+- ✅ **4.3.5** Simple data visualisation (e.g. sessions over time, sessions by machine category): *Recharts: sessions per day + sessions by category, single brand-600 hue (contrast-validated), tooltips, chart/table toggle*
 
 #### 4.4 Verification
-- ⬜ **4.4.1** Postman tests for the machine endpoints
-- ⬜ **4.4.2** Manual UI test of CRUD and dashboard empty/populated states
-- ⬜ **4.4.3** Commit, push, update `tasks.md`, post the Phase 4 completion report
+- ✅ **4.4.1** Postman tests for the machine endpoints: *`npm run verify:machines`: 40/40 checks (incl. cross-user isolation); auth suite still 22/22*
+- ✅ **4.4.2** Manual UI test of CRUD and dashboard empty/populated states: *Edge/Playwright: 36/36 UI checks incl. 390px mobile; screenshots reviewed*
+- ✅ **4.4.3** Commit, push, update `tasks.md`, post the Phase 4 completion report: *pushed to `feature/phase-4-machines-dashboard`*
 
 ---
 
@@ -552,6 +552,7 @@ Everything the project owner must do personally. Each item is also flagged insid
 - ⬜ **12.1.2** Every page has loading, empty, and error states
 - ⬜ **12.1.3** Responsive and accessibility pass (keyboard navigation, contrast, labels)
 - ⬜ **12.1.4** Toast coverage for all user actions
+- ⬜ **12.1.5** Route-level code splitting (`React.lazy`) to bring the JS bundle under Vite's 500 kB warning (Recharts added in Phase 4)
 
 #### 12.2 Automated Testing
 - ⬜ **12.2.1** Backend: Jest + Supertest for auth, machines, documents, troubleshooting (with a test database or `mongodb-memory-server`)
@@ -657,3 +658,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-28 | Phase 1 approved and merged into `main`. Phase 2 started: env validation (Zod), MongoDB connection, 7 Mongoose models, JWT auth endpoints, error handling, rate limiting, Postman collection, verify script. Replaced `nodemon` (audit warning) with built-in `node --watch`. Added `MONGODB_DB_NAME`, `BCRYPT_SALT_ROUNDS` env vars. Chose Zod for request validation (D6) |
 | 2026-11-28 | Atlas connection verified; all 7 collections' indexes created; auth verification 22/22 passed; real server start + CORS checked. Phase 2 complete, awaiting approval |
 | 2026-11-28 | Phase 2 approved and merged. Phase 3 complete: design tokens, UI component library, sidebar/topbar layout, auth context + guards, landing/login/register/404/dashboard shell, placeholders for later pages. JWT kept in localStorage (trade-off documented in `lib/tokenStorage.js`). Verified with 29 automated browser checks (test users removed from Atlas afterwards) |
+| 2026-11-28 | Phase 3 approved and merged. Phase 4 complete: Machines CRUD API + dashboard stats API, machines list/detail/form UI, live dashboard with charts. Fixed mobile chart overflow and an uncapped error-code total. Added task 12.1.5 (bundle code-splitting) |
