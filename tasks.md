@@ -32,16 +32,16 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 1: implementation complete, awaiting GitHub push + owner approval |
-| **Last completed task** | 1.5.4: All services verified locally; local commits created |
-| **Next task** | 1.2.5 / 1.6.1: Add GitHub remote and push (needs repo URL from owner) → then Phase 2 after approval |
+| **Current phase** | Phase 1: complete and pushed, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 1.6.1: Pushed to GitHub |
+| **Next task** | After approval: merge `feature/phase-1-foundation` → `main`, then Phase 2 task 2.1.1 |
 | **Last updated** | 2026-11-28 |
 
 ### Phase Overview
 
 | # | Phase | Status |
 | - | ----- | ------ |
-| 1 | Project Foundation, Local Environment & Version Control | 🔄 Awaiting push & approval |
+| 1 | Project Foundation, Local Environment & Version Control | ✅ Completed (awaiting approval to merge) |
 | 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ⬜ Pending |
 | 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ⬜ Pending |
 | 4 | Machine Management & Dashboard | ⬜ Pending |
@@ -134,8 +134,8 @@ Everything the project owner must do personally. Each item is also flagged insid
 | - | ------ | --------- | ------ |
 | M1 | Install / verify Node.js (LTS ≥ 20), npm, Git, Python 3.11 (64-bit, with `pip` and `venv`; tick "Add python.exe to PATH" in the installer), VS Code | Phase 1 | ✅ (Node 22.19, npm 10.9, Git 2.42, Python 3.11.9 64-bit) |
 | M2 | Ensure ~4 GB free disk space for the Python dependencies (PyTorch CPU build) and the BGE models. *No Docker or WSL 2 needed.* | Phase 1 | ✅ (178 GB free) |
-| M3 | Create a GitHub account (if not present) and an empty repository named `YantraMitra` | Phase 1 | ⛔ Pending owner |
-| M4 | Configure Git identity (`git config user.name` / `user.email`) and GitHub authentication (HTTPS token or SSH key) | Phase 1 | 🔄 Git identity set; GitHub auth confirmed at first push |
+| M3 | Create a GitHub account (if not present) and an empty repository named `YantraMitra` | Phase 1 | ✅ |
+| M4 | Configure Git identity (`git config user.name` / `user.email`) and GitHub authentication (HTTPS token or SSH key) | Phase 1 | ✅ |
 | M5 | Create a MongoDB Atlas free (M0) cluster, a database user, a network access rule, and copy the connection string into `server/.env` | Phase 2 | ⬜ |
 | M6 | Choose a strong `JWT_SECRET` and place it in `server/.env` | Phase 2 | ⬜ |
 | M7 | Generate a shared `INTERNAL_API_KEY` and place it in both `server/.env` and `ai-service/.env` | Phase 5 | ⬜ |
@@ -165,7 +165,7 @@ Everything the project owner must do personally. Each item is also flagged insid
 - ✅ **1.2.2** Create the root `.gitignore` (node_modules, venv, `__pycache__`, `.env*` except `.env.example`, `storage/*`, model caches, build output, logs, OS/editor files)
 - ✅ **1.2.3** Create `.gitattributes` for consistent line endings (Windows ↔ GitHub)
 - ✅ **1.2.4** Define the branching and commit convention (e.g. `main` + `feature/<phase>-<name>` branches, Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`)
-- ⛔ **1.2.5** Connect to the GitHub remote `YantraMitra` 👤 (M3, M4): *waiting for the owner to create the empty GitHub repo and share its URL*
+- ✅ **1.2.5** Connect to the GitHub remote `YantraMitra` 👤 (M3, M4): `origin` = https://github.com/SherwinDmonte/YantraMitra.git
 
 #### 1.3 Monorepo Skeleton
 - ✅ **1.3.1** Create the `client/`, `server/`, `ai-service/`, `storage/`, and `docs/` directories
@@ -188,7 +188,7 @@ Everything the project owner must do personally. Each item is also flagged insid
 - ✅ **1.5.4** Verify that every service starts with "hello world" responses (Vite page, Express `/api/health`, FastAPI `/health`, ChromaDB smoke test)
 
 #### 1.6 Phase Closure
-- 🔄 **1.6.1** Initial commit(s) and push to GitHub: *local commits done; push blocked on 1.2.5*
+- ✅ **1.6.1** Initial commit(s) and push to GitHub: `main` and `feature/phase-1-foundation` pushed
 - ✅ **1.6.2** Update `tasks.md` and post the Phase 1 completion report
 
 ---
@@ -653,3 +653,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-28 | Initial `tasks.md` created from the master project prompt, awaiting owner review |
 | 2026-11-28 | Replaced Qdrant with embedded ChromaDB; BM25 moved to the separate `rank_bm25` library; RRF + BGE reranker retained; Docker/WSL 2 removed from prerequisites; added dependency, environment-variable, and retrieval-pipeline sections (2.4–2.6); updated Phases 1, 5, 6, 7, 8, 12, 13, decisions, and risks |
 | 2026-11-28 | Plan approved. Phase 1 implemented: Git repo, monorepo scaffold (Vite 8 + React 19 client, Express 5 server, FastAPI AI service with embedded ChromaDB 1.5.9 + rank-bm25 0.2.2), lint/format tooling, smoke tests, dev launcher. Push pending GitHub repo URL. Fixed `.gitignore` `models/` rule that would have hidden `server/src/models/` |
+| 2026-11-28 | GitHub remote added; `main` and `feature/phase-1-foundation` pushed. Phase 1 complete, awaiting approval |
