@@ -1,0 +1,655 @@
+# YantraMitra — Development Task Tracker
+
+> **Your Intelligent Industrial Companion** · *Har Machine Ka Intelligent Saathi*
+>
+> This file is the single source of truth for development progress. It is updated continuously as work proceeds.
+> At the start of every working session, read **Section 1 (Current Status)** first and resume from the task listed there.
+
+---
+
+## Status Legend
+
+| Symbol | Meaning |
+| ------ | ------- |
+| ✅ | Completed: implemented **and** verified |
+| 🔄 | In Progress |
+| ⬜ | Pending |
+| ⛔ | Blocked: waiting on manual action or a decision from the project owner |
+| 👤 | Needs manual action from the project owner (API keys, accounts, installs, etc.) |
+
+**Workflow rules**
+
+1. A phase starts only after the project owner explicitly approves it.
+2. At the end of each phase, development stops, a completion report is posted in chat, and the next phase waits for approval.
+3. A task is marked ✅ only after it has been verified (run, tested, or checked manually).
+4. Any change in scope, technology, or design is recorded in **Section 5 (Decision Log)** before it is implemented, and only after approval.
+5. No live hosting or cloud deployment. The project runs locally and is published only as a GitHub repository.
+
+---
+
+## 1. Current Status
+
+| Item | Value |
+| ---- | ----- |
+| **Plan status** | ✅ Approved by owner (2026-11-28) |
+| **Current phase** | Phase 1: implementation complete, awaiting GitHub push + owner approval |
+| **Last completed task** | 1.5.4: All services verified locally; local commits created |
+| **Next task** | 1.2.5 / 1.6.1: Add GitHub remote and push (needs repo URL from owner) → then Phase 2 after approval |
+| **Last updated** | 2026-11-28 |
+
+### Phase Overview
+
+| # | Phase | Status |
+| - | ----- | ------ |
+| 1 | Project Foundation, Local Environment & Version Control | 🔄 Awaiting push & approval |
+| 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ⬜ Pending |
+| 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ⬜ Pending |
+| 4 | Machine Management & Dashboard | ⬜ Pending |
+| 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ⬜ Pending |
+| 6 | Knowledge Base: Document Ingestion & Management | ⬜ Pending |
+| 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ⬜ Pending |
+| 8 | Live Web RAG (Tavily Discovery & Extraction) | ⬜ Pending |
+| 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ⬜ Pending |
+| 10 | Conversational Troubleshooting (Chat) & History | ⬜ Pending |
+| 11 | Reports, PDF Export, Feedback, Profile & Settings | ⬜ Pending |
+| 12 | UI/UX Polish, Testing & Quality Assurance | ⬜ Pending |
+| 13 | Documentation & GitHub Showcase | ⬜ Pending |
+
+---
+
+## 2. Project Reference (Summary)
+
+### 2.1 Planned Repository Structure (monorepo)
+
+```
+YantraMitra/
+├── client/              # React + Vite + Tailwind frontend
+├── server/              # Node.js + Express backend (REST API, auth, MongoDB)
+├── ai-service/          # Python + FastAPI (RAG, ingestion, retrieval, Gemini)
+├── storage/             # Local data (git-ignored except .gitkeep files)
+│   ├── uploads/         #   uploaded PDF documents
+│   ├── chroma/          #   ChromaDB persistent vector store
+│   ├── bm25/            #   cached BM25 index snapshots (rebuildable)
+│   └── web_cache/       #   cached web search results and extracted pages
+├── docs/                # Architecture diagrams, screenshots, API docs, Postman collection
+├── tasks.md             # This file
+└── README.md
+```
+
+### 2.2 Local Ports (proposed; the prompt's port table was left blank)
+
+| Service | Port |
+| ------- | ---- |
+| React + Vite | `5173` |
+| Node.js + Express | `5000` |
+| Python + FastAPI | `8000` |
+| ChromaDB | *No port.* Runs embedded inside the FastAPI process (`PersistentClient`) |
+
+### 2.3 Request Flow
+
+```
+React (5173) → Express (5000) → FastAPI (8000) ─┬→ ChromaDB (embedded, storage/chroma)
+                    │                            ├→ BM25 index (in memory, rank_bm25)
+                    │                            ├→ Tavily API
+                    └→ MongoDB Atlas             └→ Gemini API
+```
+
+- The browser talks **only** to Express. FastAPI is an internal service bound to `127.0.0.1` and protected by a shared internal API key.
+- Express owns users, auth, MongoDB records, and file uploads. FastAPI owns ingestion, embeddings, retrieval, web RAG, and LLM generation.
+- ChromaDB runs as a Python library inside FastAPI and saves to disk, so it needs no Docker or separate server. The `rank_bm25` keyword index is built from the same chunks stored in ChromaDB, so ChromaDB is the single source of truth for chunk text and metadata.
+
+### 2.4 Retrieval Pipeline
+
+```
+Query ─┬→ BGE embedding → ChromaDB similarity search (metadata `where` filters) ─┐
+       └→ technical tokeniser → rank_bm25 scoring (same metadata filters) ────────┴→ RRF fusion
+          → error-code / model exact-match boost → BGE reranker → top-K evidence → Gemini
+```
+
+### 2.5 Key Dependencies
+
+| Service | Main packages |
+| ------- | ------------- |
+| `client/` | react, react-dom, vite, tailwindcss, lucide-react, axios, react-router-dom |
+| `server/` | express, mongoose, jsonwebtoken, bcrypt, multer, dotenv, cors, helmet, morgan, express-rate-limit, express-validator (or zod), axios |
+| `ai-service/` | fastapi, uvicorn, pydantic, pydantic-settings, python-dotenv, **chromadb**, **rank_bm25**, sentence-transformers, torch (CPU build), langchain, langchain-text-splitters, langchain-google-genai, tavily-python, trafilatura, beautifulsoup4, pymupdf, httpx |
+
+All versions will be pinned in `package.json` / `requirements.txt` during Phase 1.
+
+### 2.6 Environment Variables (placeholders go in `.env.example`; real values only in git-ignored `.env`)
+
+| File | Variables |
+| ---- | --------- |
+| `server/.env` | `PORT=5000`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL=http://localhost:5173`, `AI_SERVICE_URL=http://127.0.0.1:8000`, `INTERNAL_API_KEY`, `UPLOAD_DIR=../storage/uploads`, `MAX_UPLOAD_MB` |
+| `ai-service/.env` | `HOST=127.0.0.1`, `PORT=8000`, `INTERNAL_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `TAVILY_API_KEY`, `CHROMA_PERSIST_DIR=../storage/chroma`, `CHROMA_COLLECTION=yantramitra_chunks`, `BM25_CACHE_DIR=../storage/bm25`, `WEB_CACHE_DIR=../storage/web_cache`, `EMBEDDING_MODEL=BAAI/bge-small-en-v1.5`, `RERANKER_MODEL=BAAI/bge-reranker-base`, `HF_HOME` (optional model cache path), `RRF_K=60`, `DENSE_TOP_K`, `BM25_TOP_K`, `RERANK_TOP_N`, `FINAL_TOP_K`, `UPLOAD_DIR=../storage/uploads` |
+| `client/.env` | `VITE_API_BASE_URL=http://localhost:5000/api` |
+
+---
+
+## 3. Manual Actions Register 👤
+
+Everything the project owner must do personally. Each item is also flagged inside the phase where it is first needed.
+
+| # | Action | Needed by | Status |
+| - | ------ | --------- | ------ |
+| M1 | Install / verify Node.js (LTS ≥ 20), npm, Git, Python 3.11 (64-bit, with `pip` and `venv`; tick "Add python.exe to PATH" in the installer), VS Code | Phase 1 | ✅ (Node 22.19, npm 10.9, Git 2.42, Python 3.11.9 64-bit) |
+| M2 | Ensure ~4 GB free disk space for the Python dependencies (PyTorch CPU build) and the BGE models. *No Docker or WSL 2 needed.* | Phase 1 | ✅ (178 GB free) |
+| M3 | Create a GitHub account (if not present) and an empty repository named `YantraMitra` | Phase 1 | ⛔ Pending owner |
+| M4 | Configure Git identity (`git config user.name` / `user.email`) and GitHub authentication (HTTPS token or SSH key) | Phase 1 | 🔄 Git identity set; GitHub auth confirmed at first push |
+| M5 | Create a MongoDB Atlas free (M0) cluster, a database user, a network access rule, and copy the connection string into `server/.env` | Phase 2 | ⬜ |
+| M6 | Choose a strong `JWT_SECRET` and place it in `server/.env` | Phase 2 | ⬜ |
+| M7 | Generate a shared `INTERNAL_API_KEY` and place it in both `server/.env` and `ai-service/.env` | Phase 5 | ⬜ |
+| M8 | Create a Google AI Studio account and a Gemini API key, placed in `ai-service/.env` | Phase 5 / 9 | ⬜ |
+| M9 | Allow the first-time download of the BGE embedding (~130 MB) and reranker (~1.1 GB) models from Hugging Face | Phase 6 / 7 | ⬜ |
+| M10 | Create a Tavily account and an API key (free tier), placed in `ai-service/.env` | Phase 8 | ⬜ |
+| M11 | Provide 2–5 sample PDF manuals you are legally allowed to use, for testing and demonstration | Phase 6 | ⬜ |
+| M12 | Install Postman (optional but recommended) | Phase 2 | ⬜ |
+| M13 | Review and approve the screenshots and README before the final push | Phase 13 | ⬜ |
+
+---
+
+## 4. Phase-by-Phase Tasks
+
+---
+
+### Phase 1: Project Foundation, Local Environment & Version Control
+
+**Goal:** A clean monorepo skeleton, version-controlled and pushed to GitHub, with ChromaDB installed and verified as an embedded, persistent vector store.
+
+#### 1.1 Prerequisites
+- ✅ **1.1.1** Verify installed versions: Node.js, npm, Python 3.11, pip, Git 👤 (M1, M2)
+- ✅ **1.1.2** Document the minimum required versions for the README
+
+#### 1.2 Repository & Git
+- ✅ **1.2.1** Initialise the Git repository in the project root
+- ✅ **1.2.2** Create the root `.gitignore` (node_modules, venv, `__pycache__`, `.env*` except `.env.example`, `storage/*`, model caches, build output, logs, OS/editor files)
+- ✅ **1.2.3** Create `.gitattributes` for consistent line endings (Windows ↔ GitHub)
+- ✅ **1.2.4** Define the branching and commit convention (e.g. `main` + `feature/<phase>-<name>` branches, Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`)
+- ⛔ **1.2.5** Connect to the GitHub remote `YantraMitra` 👤 (M3, M4): *waiting for the owner to create the empty GitHub repo and share its URL*
+
+#### 1.3 Monorepo Skeleton
+- ✅ **1.3.1** Create the `client/`, `server/`, `ai-service/`, `storage/`, and `docs/` directories
+- ✅ **1.3.2** Scaffold `client/` with Vite + React (JavaScript)
+- ✅ **1.3.3** Scaffold `server/` with `package.json`, Express, and a basic folder structure (`config/`, `models/`, `routes/`, `controllers/`, `middleware/`, `services/`, `utils/`)
+- ✅ **1.3.4** Scaffold `ai-service/` with a virtual environment, `requirements.txt`, and a basic folder structure (`app/api/`, `app/core/`, `app/schemas/`, `app/services/`, `app/rag/`)
+- ✅ **1.3.5** Add `.env.example` files for `server/`, `ai-service/`, and `client/` (placeholders only)
+- ✅ **1.3.6** Add a placeholder `README.md` (full README in Phase 13)
+
+#### 1.4 ChromaDB & Local Storage
+- ✅ **1.4.1** Create the `storage/uploads/`, `storage/chroma/`, `storage/bm25/`, and `storage/web_cache/` directories (each with `.gitkeep`; contents git-ignored)
+- ✅ **1.4.2** Install `chromadb` and `rank_bm25` in the AI-service virtual environment (pinned versions in `requirements.txt`)
+- ✅ **1.4.3** Smoke test: a script creates a `PersistentClient` at `CHROMA_PERSIST_DIR`, adds a test record, restarts, confirms the record persisted, then cleans up
+- ✅ **1.4.4** Smoke test: `rank_bm25` scores a tiny sample corpus correctly
+
+#### 1.5 Developer Experience
+- ✅ **1.5.1** Configure ESLint + Prettier for `client/` and `server/` (template default `oxlint` replaced with ESLint for consistency)
+- ✅ **1.5.2** Configure Python formatting/linting (Ruff or Black, both free): Ruff selected (lint + format)
+- ✅ **1.5.3** Add root-level convenience scripts / notes for starting all services: `npm run dev` → `scripts/start-dev.ps1` (syntax-checked; owner to try the launcher once)
+- ✅ **1.5.4** Verify that every service starts with "hello world" responses (Vite page, Express `/api/health`, FastAPI `/health`, ChromaDB smoke test)
+
+#### 1.6 Phase Closure
+- 🔄 **1.6.1** Initial commit(s) and push to GitHub: *local commits done; push blocked on 1.2.5*
+- ✅ **1.6.2** Update `tasks.md` and post the Phase 1 completion report
+
+---
+
+### Phase 2: Backend Core: Express, MongoDB, Data Models & Authentication
+
+**Goal:** A secure Express API connected to MongoDB Atlas, with all data models defined and JWT authentication working.
+
+#### 2.1 Server Setup
+- ⬜ **2.1.1** Express app with JSON parsing, CORS (restricted to `localhost:5173`), Helmet, and request logging (Morgan)
+- ⬜ **2.1.2** Centralised configuration loader with env validation (fails fast on missing variables)
+- ⬜ **2.1.3** Global error handler, `404` handler, async-error wrapper, and a standard response format
+- ⬜ **2.1.4** Rate limiting on auth routes (`express-rate-limit`)
+
+#### 2.2 MongoDB Connection
+- ⬜ **2.2.1** Mongoose connection with retry logic and graceful shutdown 👤 (M5)
+- ⬜ **2.2.2** Verify the Atlas connection from the local machine
+
+#### 2.3 Mongoose Schemas (validation, indexes, timestamps)
+- ⬜ **2.3.1** `User`: name, email (unique), passwordHash, role, organisation, preferences
+- ⬜ **2.3.2** `Machine`: owner ref, category (enum + "other"), manufacturer, model, serialNumber, ageYears, operatingConditions
+- ⬜ **2.3.3** `Document`: owner ref, optional machine ref, title, originalName, storagePath, mimeType, size, checksum (SHA-256, for de-duplication), docType, manufacturer, model, category, revision, sourceType (upload/web), sourceUrl, status (queued/processing/indexed/failed), chunkCount, error, indexedAt
+- ⬜ **2.3.4** `TroubleshootingSession`: owner ref, machine ref, machine snapshot, errorCode, problemDescription, symptoms[], status, report ref
+- ⬜ **2.3.5** `TroubleshootingReport`: session ref, owner ref, structured sections (11 required sections), sources[], confidence, evidenceQuality, model metadata
+- ⬜ **2.3.6** `ChatMessage`: session ref, role (user/assistant), content, citations[], retrieval metadata
+- ⬜ **2.3.7** `Feedback`: owner ref, session/report/message ref, type (helpful / not_helpful / incorrect_diagnosis / missing_documentation / incorrect_source), comment
+- ⬜ **2.3.8** Indexes for common queries (owner + createdAt, errorCode, document status, checksum)
+
+#### 2.4 Authentication
+- ⬜ **2.4.1** Password hashing with bcrypt
+- ⬜ **2.4.2** `POST /api/auth/register` with input validation (express-validator or Zod)
+- ⬜ **2.4.3** `POST /api/auth/login` that issues a JWT 👤 (M6)
+- ⬜ **2.4.4** `GET /api/auth/me`
+- ⬜ **2.4.5** `protect` middleware (JWT verification) and resource-ownership checks
+- ⬜ **2.4.6** `PUT /api/auth/me` (profile update) and `PUT /api/auth/password` (change password)
+- ⬜ **2.4.7** Logout strategy documented (client-side token removal; token expiry)
+
+#### 2.5 Verification
+- ⬜ **2.5.1** Create the Postman collection for the auth endpoints (saved to `docs/postman/`) 👤 (M12)
+- ⬜ **2.5.2** Manual test: register → login → me → invalid token → expired token
+- ⬜ **2.5.3** Commit, push, update `tasks.md`, post the Phase 2 completion report
+
+---
+
+### Phase 3: Frontend Core: Design System, Layout, Routing & Auth UI
+
+**Goal:** A professional, industrial-themed React shell with working login and registration.
+
+#### 3.1 Setup
+- ⬜ **3.1.1** Install and configure Tailwind CSS, Lucide React, Axios, and React Router
+- ⬜ **3.1.2** Define design tokens: industrial colour palette (steel/graphite neutrals, safety-amber accent, status colours), typography, spacing, radii
+- ⬜ **3.1.3** Axios instance with base URL, JWT interceptor, and 401 handling
+
+#### 3.2 Reusable UI Components
+- ⬜ **3.2.1** Button, Input, Select, Textarea, Badge, Card, Modal, Tabs, Table
+- ⬜ **3.2.2** Loader / Skeleton, EmptyState, ErrorState components
+- ⬜ **3.2.3** Toast notification system
+- ⬜ **3.2.4** Status indicators (e.g. document status, confidence level)
+
+#### 3.3 Layout & Routing
+- ⬜ **3.3.1** App layout: collapsible sidebar navigation + top bar (user menu)
+- ⬜ **3.3.2** Route map for all 13 pages (placeholders for later phases)
+- ⬜ **3.3.3** `AuthContext` (current user, login, logout, token persistence)
+- ⬜ **3.3.4** `ProtectedRoute` and public-only routes
+- ⬜ **3.3.5** 404 page
+
+#### 3.4 Pages
+- ⬜ **3.4.1** Landing page (product intro, features, architecture highlights, CTA)
+- ⬜ **3.4.2** Login page (validation, error states)
+- ⬜ **3.4.3** Registration page (validation, password rules)
+- ⬜ **3.4.4** Logout flow
+
+#### 3.5 Verification
+- ⬜ **3.5.1** End-to-end manual test: register → login → protected route → logout
+- ⬜ **3.5.2** Responsive check (mobile / tablet / desktop)
+- ⬜ **3.5.3** Commit, push, update `tasks.md`, post the Phase 3 completion report
+
+---
+
+### Phase 4: Machine Management & Dashboard
+
+**Goal:** Users can manage their machines and see an informative dashboard.
+
+#### 4.1 Machines API
+- ⬜ **4.1.1** `POST /api/machines`
+- ⬜ **4.1.2** `GET /api/machines` (pagination, filter by category, search by manufacturer/model)
+- ⬜ **4.1.3** `GET /api/machines/:id`
+- ⬜ **4.1.4** `PUT /api/machines/:id`
+- ⬜ **4.1.5** `DELETE /api/machines/:id` (handle linked sessions safely)
+- ⬜ **4.1.6** Ownership enforcement on every endpoint
+
+#### 4.2 Dashboard API
+- ⬜ **4.2.1** `GET /api/dashboard/stats` (total sessions, machines analysed, documents uploaded, recent error codes, recent reports, recent activity) via MongoDB aggregation *(an additional endpoint not in the original API list; see Decision D7)*
+
+#### 4.3 Frontend
+- ⬜ **4.3.1** Machines list page (cards/table, filters, empty state)
+- ⬜ **4.3.2** Add/Edit machine form (category selector incl. all 12 categories, validation)
+- ⬜ **4.3.3** Machine detail view (linked sessions and documents)
+- ⬜ **4.3.4** Dashboard: stat cards, recent reports, recent error codes, uploaded documents, recent activity, "Start Troubleshooting" quick action
+- ⬜ **4.3.5** Simple data visualisation (e.g. sessions over time, sessions by machine category)
+
+#### 4.4 Verification
+- ⬜ **4.4.1** Postman tests for the machine endpoints
+- ⬜ **4.4.2** Manual UI test of CRUD and dashboard empty/populated states
+- ⬜ **4.4.3** Commit, push, update `tasks.md`, post the Phase 4 completion report
+
+---
+
+### Phase 5: AI Service Foundation (FastAPI) & Node ↔ Python Integration
+
+**Goal:** A structured, secured FastAPI service that Express can call reliably.
+
+#### 5.1 FastAPI Setup
+- ⬜ **5.1.1** App factory, routers, CORS disabled for public access (internal service only), bind to `127.0.0.1:8000`
+- ⬜ **5.1.2** Settings management with `pydantic-settings` and `.env`
+- ⬜ **5.1.3** Structured logging and global exception handlers
+- ⬜ **5.1.4** `GET /health` that reports ChromaDB (collection reachable, chunk count), BM25 index status, Gemini/Tavily key presence, and model-load status
+- ⬜ **5.1.5** Lifespan startup: initialise a single ChromaDB `PersistentClient` and collection; run Uvicorn with **one worker** (embedded ChromaDB must not be opened by several processes at once)
+
+#### 5.2 Internal Security
+- ⬜ **5.2.1** Shared-secret header (`X-Internal-API-Key`) dependency on all internal routes 👤 (M7)
+- ⬜ **5.2.2** Request size limits and input validation
+
+#### 5.3 Pydantic Schemas (contracts for all internal endpoints)
+- ⬜ **5.3.1** Ingestion request/response
+- ⬜ **5.3.2** Embedding request/response
+- ⬜ **5.3.3** Knowledge-base retrieval, web search, hybrid retrieval, and rerank request/response
+- ⬜ **5.3.4** Generation and troubleshooting-report request/response (machine context, symptoms, evidence, citations)
+- ⬜ **5.3.5** Shared models: `MachineContext`, `EvidenceChunk`, `SourceMetadata`, `Citation`
+
+#### 5.4 Internal Endpoint Stubs
+- ⬜ **5.4.1** `/internal/ingest`, `/internal/embed`, `/internal/retrieve/kb`, `/internal/search/web`, `/internal/retrieve/hybrid`, `/internal/rerank`, `/internal/generate`, `/internal/report`, `/internal/documents/{id}` (delete vectors)
+- ⬜ **5.4.2** Auto-generated OpenAPI docs at `/docs` for local testing
+
+#### 5.5 Node Client for the AI Service
+- ⬜ **5.5.1** `server/services/aiClient.js`: Axios client with base URL, internal key, timeouts, retries, and error mapping
+- ⬜ **5.5.2** Gemini API key check: minimal connectivity test 👤 (M8)
+
+#### 5.6 Verification
+- ⬜ **5.6.1** Express → FastAPI round-trip test through a health endpoint
+- ⬜ **5.6.2** Verify that requests without the internal key are rejected
+- ⬜ **5.6.3** Commit, push, update `tasks.md`, post the Phase 5 completion report
+
+---
+
+### Phase 6: Knowledge Base: Document Ingestion & Management
+
+**Goal:** Users can upload PDFs that are extracted, chunked, embedded, and stored in ChromaDB (and added to the BM25 index), with full lifecycle management.
+
+#### 6.1 Upload (Express)
+- ⬜ **6.1.1** `POST /api/documents/upload` with Multer: PDF-only validation (MIME + magic bytes), size limit, sanitised filenames
+- ⬜ **6.1.2** Store files under `storage/uploads/<userId>/` and compute a SHA-256 checksum for duplicate detection
+- ⬜ **6.1.3** Capture metadata: title, document type, manufacturer, model, category, revision, linked machine
+- ⬜ **6.1.4** Create the `Document` record with status `queued` and trigger ingestion asynchronously
+
+#### 6.2 Extraction & Chunking (FastAPI)
+- ⬜ **6.2.1** PyMuPDF text extraction that preserves page numbers
+- ⬜ **6.2.2** Heading/section detection (font size/weight heuristics, PDF outline/TOC when available)
+- ⬜ **6.2.3** Text cleaning (headers/footers, hyphenation, whitespace)
+- ⬜ **6.2.4** Structure-aware chunking (section-based, then recursive splitting via LangChain text splitters; overlap), with each chunk tagged with page range and section path
+- ⬜ **6.2.5** Error-code / identifier extraction per chunk (regex patterns such as `E-012`, `ALM 401`, `F0003`) stored as chunk metadata for boosting (as a delimited string, because ChromaDB metadata values must be scalars)
+- ⬜ **6.2.6** Handle scanned/image-only PDFs: detect and mark as "no extractable text" (OCR listed as future work)
+
+#### 6.3 Embeddings, Vector Storage & BM25 Index
+- ⬜ **6.3.1** Load `BAAI/bge-small-en-v1.5` once at startup (384-dim, normalised) 👤 (M9)
+- ⬜ **6.3.2** Create the ChromaDB collection `yantramitra_chunks` with cosine distance (`hnsw:space = cosine`). Embeddings are computed by our BGE model and passed in explicitly; ChromaDB's default embedding function is not used.
+- ⬜ **6.3.3** Chunk metadata schema: `user_id`, `document_id`, `chunk_index`, `page_start`, `page_end`, `section`, `title`, `manufacturer`, `model`, `category`, `revision`, `doc_type`, `source_type`, `source_url`, `error_codes`
+- ⬜ **6.3.4** Batch embedding and `upsert` with deterministic chunk IDs (`<document_id>:<chunk_index>`)
+- ⬜ **6.3.5** BM25 index manager (`rank_bm25.BM25Okapi`): rebuilt from ChromaDB chunk text and metadata at startup; incrementally refreshed (rebuilt for the affected user) after ingest, delete, or re-index; optional snapshot to `BM25_CACHE_DIR` to speed up restarts
+- ⬜ **6.3.6** Report ingestion progress/status back to Express (status callback or polling)
+
+#### 6.4 Document Management
+- ⬜ **6.4.1** `GET /api/documents` (filters: status, type, machine; pagination)
+- ⬜ **6.4.2** `GET /api/documents/:id` (metadata view) *(additional endpoint; see D7)*
+- ⬜ **6.4.3** `DELETE /api/documents/:id`: deletes the file, the MongoDB record, **all ChromaDB chunks for that document** (`collection.delete(where={"document_id": ...})`), and refreshes the BM25 index
+- ⬜ **6.4.4** `POST /api/documents/:id/reindex`: removes old chunks from ChromaDB, re-ingests, and refreshes the BM25 index
+- ⬜ **6.4.5** Revision tracking (new revision of an existing manual) and source tracking
+
+#### 6.5 Frontend
+- ⬜ **6.5.1** Knowledge Base page (overview: document count, indexed chunks, categories)
+- ⬜ **6.5.2** Document Management page: upload form with metadata, drag-and-drop, progress bar
+- ⬜ **6.5.3** Document list with status badges (queued / processing / indexed / failed), auto-refresh of status
+- ⬜ **6.5.4** Document detail drawer (metadata, chunk count, revision, source); delete with confirmation; re-index
+
+#### 6.6 Verification
+- ⬜ **6.6.1** Ingest sample manuals 👤 (M11); inspect stored chunks and metadata with an inspection script / `GET /internal/debug/collection` (ChromaDB has no built-in dashboard)
+- ⬜ **6.6.2** Verify that duplicate uploads are detected
+- ⬜ **6.6.3** Verify that delete and re-index leave no orphan chunks in ChromaDB or the BM25 index
+- ⬜ **6.6.4** Verify that data persists across an AI-service restart (ChromaDB on disk; BM25 rebuilt)
+- ⬜ **6.6.5** Unit tests for the chunker and error-code extractor (pytest)
+- ⬜ **6.6.6** Commit, push, update `tasks.md`, post the Phase 6 completion report
+
+---
+
+### Phase 7: Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker)
+
+**Goal:** Accurate retrieval that handles both semantic questions and exact error codes / model identifiers.
+
+#### 7.1 Query Understanding
+- ⬜ **7.1.1** Query builder that combines the machine context, error code, description, and symptoms
+- ⬜ **7.1.2** Entity extraction: manufacturer, model, category, error code, technical terms (rule-based first; optional Gemini assist)
+- ⬜ **7.1.3** Error-code normalisation (e.g. `E012`, `E-012`, `E 12` → one canonical form)
+
+#### 7.2 Dense Retrieval
+- ⬜ **7.2.1** BGE query embedding (with BGE's query instruction prefix)
+- ⬜ **7.2.2** ChromaDB `collection.query()` similarity search with `where` metadata filters (`$and` / `$eq` / `$in` on user, manufacturer, model, category, revision)
+- ⬜ **7.2.3** Convert ChromaDB cosine distances into similarity scores and ranked lists
+
+#### 7.3 Keyword Retrieval (BM25 via `rank_bm25`)
+- ⬜ **7.3.1** BM25Okapi scoring over the indexed chunks (Decision D3)
+- ⬜ **7.3.2** Technical tokeniser shared by indexing and querying: keeps error codes, part numbers, and abbreviations intact (e.g. does not split `E-012` or `M8x1.25`), lower-cases text, and emits normalised error-code variants
+- ⬜ **7.3.3** Apply the same metadata filters as dense retrieval (restrict the candidate corpus before scoring)
+- ⬜ **7.3.4** Return chunk IDs that match ChromaDB IDs so results can be fused directly
+
+#### 7.4 Fusion & Reranking
+- ⬜ **7.4.1** Reciprocal Rank Fusion: `score = Σ 1 / (k + rank)`, `k = RRF_K` (default 60), over the ChromaDB dense list and the BM25 list
+- ⬜ **7.4.2** Exact-match boost for chunks that contain the normalised error code / model identifier
+- ⬜ **7.4.3** Load `BAAI/bge-reranker-base` (cross-encoder) and rerank the top-N fused candidates
+- ⬜ **7.4.4** Relevance threshold: drop weak evidence and signal "insufficient evidence"
+- ⬜ **7.4.5** Model-compatibility filter: penalise or exclude chunks from a different model/revision
+
+#### 7.5 Endpoints & Diagnostics
+- ⬜ **7.5.1** Implement `/internal/retrieve/kb`, `/internal/retrieve/hybrid`, and `/internal/rerank`
+- ⬜ **7.5.2** Debug output (dense rank, BM25 rank, RRF score, rerank score per chunk) for evaluation
+- ⬜ **7.5.3** Measure latency on CPU and tune candidate sizes
+
+#### 7.6 Verification
+- ⬜ **7.6.1** Small evaluation set (10–20 queries with expected pages), comparing dense-only vs. BM25-only vs. hybrid vs. hybrid + rerank
+- ⬜ **7.6.2** Unit tests for RRF, the tokeniser, and normalisation
+- ⬜ **7.6.3** Commit, push, update `tasks.md`, post the Phase 7 completion report
+
+---
+
+### Phase 8: Live Web RAG (Tavily Discovery & Extraction)
+
+**Goal:** Discover, verify, and extract trustworthy public documentation from the web, with full provenance.
+
+#### 8.1 Search
+- ⬜ **8.1.1** Tavily client with API-key config and usage-safe defaults 👤 (M10)
+- ⬜ **8.1.2** Targeted query generation (e.g. `"<manufacturer> <model> error <code>"`, `"<model> manual filetype:pdf"`, `"<manufacturer> <model> troubleshooting"`)
+- ⬜ **8.1.3** Query budget per request (limits free-tier credit usage)
+
+#### 8.2 Source Trust & Compliance
+- ⬜ **8.2.1** Source classification: official manufacturer domain / known technical source / third-party / forum
+- ⬜ **8.2.2** Configurable manufacturer → official-domain map plus a trust-scoring function
+- ⬜ **8.2.3** `robots.txt` check before fetching; respect paywalls, logins, and access restrictions (no bypassing)
+- ⬜ **8.2.4** Polite fetching: identifying User-Agent (generic, no personal data), timeouts, size limits, rate limiting
+
+#### 8.3 Extraction
+- ⬜ **8.3.1** HTML extraction with Trafilatura (BeautifulSoup fallback)
+- ⬜ **8.3.2** Public PDF download and extraction with PyMuPDF (reuses the Phase 6 pipeline)
+- ⬜ **8.3.3** Capture provenance: URL, title, publisher/domain, document date, retrieval timestamp, source classification
+
+#### 8.4 Relevance & Compatibility
+- ⬜ **8.4.1** Model-compatibility verification: does the page/document actually reference the target manufacturer + model (+ error code)?
+- ⬜ **8.4.2** Reject content for similar but different models
+- ⬜ **8.4.3** Chunk, embed, and BM25-score web content in memory (temporary, not written to ChromaDB), then merge it into the hybrid pipeline (RRF + rerank together with KB results)
+
+#### 8.5 Caching & De-duplication
+- ⬜ **8.5.1** Cache search results and extracted content in `WEB_CACHE_DIR` (keyed by query/URL, with TTL)
+- ⬜ **8.5.2** URL + content-hash de-duplication so the same document is never downloaded twice
+- ⬜ **8.5.3** Optional: persist verified, publicly accessible manuals into ChromaDB + BM25 (`source_type = web`), with owner approval in the UI
+
+#### 8.6 Verification
+- ⬜ **8.6.1** Implement and test `/internal/search/web`
+- ⬜ **8.6.2** Test with real machine/error-code examples; check that official sources rank first
+- ⬜ **8.6.3** Verify robots/restriction handling and cache hits
+- ⬜ **8.6.4** Commit, push, update `tasks.md`, post the Phase 8 completion report
+
+---
+
+### Phase 9: AI Troubleshooting Engine (Gemini) & Report Generation
+
+**Goal:** End-to-end troubleshooting: form → hybrid retrieval → Gemini → structured, cited, evidence-based report.
+
+#### 9.1 Gemini Integration
+- ⬜ **9.1.1** Gemini client via LangChain (`langchain-google-genai`); model name configurable via env (free-tier Flash model by default)
+- ⬜ **9.1.2** Retry/back-off for rate limits; timeout handling
+
+#### 9.2 Prompt Engineering
+- ⬜ **9.2.1** System prompt: industrial troubleshooting role, grounding rules, safety rules (LOTO, electrical/hydraulic/pneumatic hazards, qualified-personnel warnings)
+- ⬜ **9.2.2** Structured context block: machine details, symptoms, error code, KB passages, web passages, numbered source metadata
+- ⬜ **9.2.3** Grounding rules: cite source IDs for every factual claim; separate "Confirmed from documentation", "Inferred from evidence", and "Requires technician verification"
+- ⬜ **9.2.4** Insufficient-evidence behaviour: state uncertainty clearly and do not answer machine-specific questions from pretrained knowledge alone
+
+#### 9.3 Structured Output
+- ⬜ **9.3.1** JSON-schema / Pydantic structured output for the 11 report sections
+- ⬜ **9.3.2** Citation validation: every cited ID must exist in the supplied evidence; strip or flag invented citations
+- ⬜ **9.3.3** Confidence & evidence-quality scoring (based on rerank scores, source trust, official vs. third-party, model match)
+
+#### 9.4 Orchestration
+- ⬜ **9.4.1** `/internal/report` pipeline: query understanding → KB retrieval ‖ web RAG (parallel) → fusion → rerank → generation → validation
+- ⬜ **9.4.2** `POST /api/troubleshooting` (Express): creates the session, calls the AI service, saves the report
+- ⬜ **9.4.3** `GET /api/troubleshooting` and `GET /api/troubleshooting/:id`
+- ⬜ **9.4.4** Progress feedback for long requests (status stages: retrieving → searching web → analysing → generating)
+
+#### 9.5 Frontend
+- ⬜ **9.5.1** New Troubleshooting page: select an existing machine or enter new details, error code, description, symptoms (tag input), operating conditions, optional document upload, toggle for web search
+- ⬜ **9.5.2** Troubleshooting Results page: sectioned report, colour-coded confirmed/inferred/verify labels, inline citation chips, sources panel (official vs. third-party badges), confidence meter, prominent safety section
+
+#### 9.6 Verification
+- ⬜ **9.6.1** Test cases: KB-only, web-only, both, and no evidence (must express uncertainty)
+- ⬜ **9.6.2** Hallucination checks: no fabricated sources; citations map to real chunks/URLs
+- ⬜ **9.6.3** Commit, push, update `tasks.md`, post the Phase 9 completion report
+
+---
+
+### Phase 10: Conversational Troubleshooting (Chat) & History
+
+**Goal:** Context-aware follow-up conversations inside a troubleshooting session.
+
+#### 10.1 Backend
+- ⬜ **10.1.1** `POST /api/chat`: message within a session (machine context + report summary + recent turns)
+- ⬜ **10.1.2** `GET /api/chat/:sessionId`: full conversation
+- ⬜ **10.1.3** Follow-up query rewriting (resolve "it", "that error", etc. into a standalone query) before retrieval
+- ⬜ **10.1.4** Per-turn retrieval with citations; conversation-memory window / summarisation to control token usage
+- ⬜ **10.1.5** Persist `ChatMessage` documents with citations
+
+#### 10.2 Frontend
+- ⬜ **10.2.1** AI Chat Assistant page: machine context header panel (not a generic chatbot look), message thread, citation chips, source preview
+- ⬜ **10.2.2** Start a new session / continue an existing session
+- ⬜ **10.2.3** Troubleshooting History page: list of sessions with filters (machine, category, error code, date), search, status
+- ⬜ **10.2.4** Loading/typing indicators, error retry
+
+#### 10.3 Verification
+- ⬜ **10.3.1** Multi-turn test verifying that machine context is preserved
+- ⬜ **10.3.2** Commit, push, update `tasks.md`, post the Phase 10 completion report
+
+---
+
+### Phase 11: Reports, PDF Export, Feedback, Profile & Settings
+
+**Goal:** Complete report management, PDF download, a feedback loop, and user account pages.
+
+#### 11.1 Reports
+- ⬜ **11.1.1** `GET /api/reports` (pagination, filters) and `GET /api/reports/:id`
+- ⬜ **11.1.2** `GET /api/reports/:id/pdf`: professional PDF with all 11 sections, sources, and a disclaimer (library per Decision D5)
+- ⬜ **11.1.3** Report Details page: full report, source review, download PDF, link to chat
+
+#### 11.2 Feedback
+- ⬜ **11.2.1** `POST /api/feedback` (helpful / not helpful / incorrect diagnosis / missing documentation / incorrect source + comment)
+- ⬜ **11.2.2** Feedback widgets on reports and chat answers
+- ⬜ **11.2.3** Feedback summary on the dashboard (for evaluation)
+
+#### 11.3 Profile & Settings
+- ⬜ **11.3.1** User Profile page (view/edit profile, change password)
+- ⬜ **11.3.2** Settings page (default web-search on/off, preferred machine categories, theme if implemented, data management such as deleting the account's documents)
+
+#### 11.4 Verification
+- ⬜ **11.4.1** Generate and review PDFs for several reports
+- ⬜ **11.4.2** Commit, push, update `tasks.md`, post the Phase 11 completion report
+
+---
+
+### Phase 12: UI/UX Polish, Testing & Quality Assurance
+
+**Goal:** A consistent, robust, well-tested application.
+
+#### 12.1 UI/UX Polish
+- ⬜ **12.1.1** Consistency pass: spacing, typography, colours, icons across all pages
+- ⬜ **12.1.2** Every page has loading, empty, and error states
+- ⬜ **12.1.3** Responsive and accessibility pass (keyboard navigation, contrast, labels)
+- ⬜ **12.1.4** Toast coverage for all user actions
+
+#### 12.2 Automated Testing
+- ⬜ **12.2.1** Backend: Jest + Supertest for auth, machines, documents, troubleshooting (with a test database or `mongodb-memory-server`)
+- ⬜ **12.2.2** AI service: pytest for chunking, tokenisation, BM25 index sync, RRF, citation validation, schemas (external APIs mocked; ChromaDB tests use a temporary persist directory)
+- ⬜ **12.2.3** Frontend: key component tests with Vitest + React Testing Library
+
+#### 12.3 Security & Robustness Review
+- ⬜ **12.3.1** Input validation and sanitisation audit; file-upload hardening
+- ⬜ **12.3.2** Ownership/authorisation audit on every endpoint
+- ⬜ **12.3.3** Secret-leak check (no keys in code or git history)
+- ⬜ **12.3.4** `npm audit` / `pip-audit` dependency review
+
+#### 12.4 RAG Evaluation
+- ⬜ **12.4.1** Final retrieval and answer-quality evaluation on the test set; record results for the README
+
+#### 12.5 Verification
+- ⬜ **12.5.1** Full end-to-end walkthrough of every feature
+- ⬜ **12.5.2** Commit, push, update `tasks.md`, post the Phase 12 completion report
+
+---
+
+### Phase 13: Documentation & GitHub Showcase
+
+**Goal:** A polished, well-documented GitHub repository that presents the project.
+
+#### 13.1 README.md
+- ⬜ **13.1.1** Project overview, tagline, problem statement, key features
+- ⬜ **13.1.2** Architecture section with diagrams (system architecture, RAG pipeline, data model); Mermaid or images in `docs/`
+- ⬜ **13.1.3** Technology stack with justification
+- ⬜ **13.1.4** Prerequisites, installation, environment variables (referencing `.env.example` files)
+- ⬜ **13.1.5** Local execution guide (AI service with embedded ChromaDB → server → client) and troubleshooting tips (e.g. resetting `storage/chroma`, rebuilding the BM25 index)
+- ⬜ **13.1.6** API overview (link to the Postman collection and FastAPI `/docs`)
+- ⬜ **13.1.7** Screenshots of the key pages 👤 (M13)
+- ⬜ **13.1.8** Evaluation results, limitations, and future improvements (OCR, multilingual support, image-based diagnosis, etc.)
+- ⬜ **13.1.9** Legal/ethics note: source respect, safety disclaimer, no bundled copyrighted manuals
+
+#### 13.2 Supporting Documents
+- ⬜ **13.2.1** `docs/ARCHITECTURE.md` (detailed design and RAG decisions)
+- ⬜ **13.2.2** `docs/API.md` (endpoint reference)
+- ⬜ **13.2.3** `LICENSE` (e.g. MIT; owner to choose)
+- ⬜ **13.2.4** Optional `CONTRIBUTING.md`
+
+#### 13.3 Repository Hygiene
+- ⬜ **13.3.1** Verify `.gitignore` coverage; no `node_modules`, venv, caches, models, uploads, ChromaDB data, BM25 snapshots, or `.env` files committed
+- ⬜ **13.3.2** Verify that `requirements.txt` and `package.json` files are complete and pinned
+- ⬜ **13.3.3** Fresh-clone test: follow the README from scratch on a clean folder
+- ⬜ **13.3.4** GitHub repository metadata: description, topics, About section
+- ⬜ **13.3.5** Optional: tag release `v1.0.0`
+
+#### 13.4 Phase Closure
+- ⬜ **13.4.1** Final push, final `tasks.md` update, final project completion report
+
+---
+
+## 5. Decision Log
+
+All decisions below were approved with the task plan on 2026-11-28. New decisions are added as **Proposed** until the owner confirms them.
+
+| ID | Decision | Recommendation | Status |
+| -- | -------- | -------------- | ------ |
+| D1 | Repository layout | Single monorepo (`client/`, `server/`, `ai-service/`) | ✅ Approved (2026-11-28) |
+| D2 | Local ports | 5173 (React) / 5000 (Express) / 8000 (FastAPI). ChromaDB needs no port (embedded). | ✅ Approved (2026-11-28) |
+| D3 | Keyword retrieval | **`rank_bm25` (BM25Okapi) in Python**, kept separate from ChromaDB. The index is built in memory from the chunks stored in ChromaDB, filtered by metadata before scoring, and refreshed on ingest/delete/re-index. | ✅ Owner-requested (2026-11-28) |
+| D4 | Node ↔ Python security | Shared `X-Internal-API-Key` header; FastAPI bound to `127.0.0.1` only | ✅ Approved (2026-11-28) |
+| D5 | PDF report generation | `pdfkit` in Node (free, lightweight); alternative: `ReportLab` in Python | ✅ Approved (2026-11-28) |
+| D6 | Additional free libraries | Multer, Helmet, Morgan, express-rate-limit, express-validator/Zod, a toast library (e.g. `react-hot-toast`), a chart library (e.g. `recharts`), Jest/Supertest, Vitest, pytest, Ruff. All are free and open source. | ✅ Approved (2026-11-28) |
+| D7 | Additional endpoints beyond the original API list | `GET /api/dashboard/stats`, `GET /api/documents/:id`, `PUT /api/auth/me`, `PUT /api/auth/password` | ✅ Approved (2026-11-28) |
+| D8 | Gemini model | Current free-tier Gemini Flash model, configurable via `GEMINI_MODEL` env variable | ✅ Approved (2026-11-28) |
+| D9 | Ingestion execution | FastAPI `BackgroundTasks` (no extra queue infrastructure such as Redis/Celery for local use) | ✅ Approved (2026-11-28) |
+| D10 | Branching strategy | `main` + one feature branch per phase, merged after phase approval | ✅ Approved (2026-11-28) |
+| D11 | Vector database | **ChromaDB** replaces Qdrant. Docker is removed from the stack. | ✅ Owner-requested (2026-11-28) |
+| D12 | ChromaDB mode | Embedded `PersistentClient` inside FastAPI, persisting to `storage/chroma/`; one collection with metadata filters for user and machine scoping; cosine distance; embeddings supplied by BGE. *Client/server mode (`chroma run`) is not used.* | ✅ Approved (2026-11-28) |
+| D13 | Fusion & reranking | RRF (`k = 60`, configurable) over ChromaDB dense + BM25 results, exact error-code/model boost, then `BAAI/bge-reranker-base` | ✅ Owner-requested (2026-11-28) |
+
+---
+
+## 6. Known Constraints & Risks
+
+| Risk / Constraint | Impact | Mitigation |
+| ----------------- | ------ | ---------- |
+| Gemini free-tier rate limits | Requests may be throttled during testing | Retry/back-off, caching, concise prompts |
+| Tavily free-tier monthly credit limit | Web search may run out | Query budget per request, result caching, KB-first option |
+| CPU-only inference for BGE + reranker | Slower ingestion and retrieval | Batch embedding, limit rerank candidates, load models once |
+| Reranker model size (~1.1 GB) | Disk use and first-run download | Documented in README; cache directory git-ignored |
+| Scanned PDFs without a text layer | No text extracted | Detect and flag; OCR listed as a future improvement |
+| Website restrictions and copyright | Some manuals cannot be fetched | Respect robots.txt/terms, link instead of storing, never bypass |
+| Embedded ChromaDB is single-process | Running several Uvicorn workers could corrupt or lock the store | Run the AI service with one worker; one shared client per process |
+| BM25 index lives in memory | Memory use grows with corpus size; startup rebuild takes time | Fine for a local/student-scale corpus; snapshot to `storage/bm25/`; per-user corpus filtering |
+| ChromaDB metadata limits (scalars only) | Lists such as error codes cannot be stored directly | Store as delimited strings; exact matching is handled by BM25 + the boost step |
+| ChromaDB version changes | API differences between releases | Pin the exact `chromadb` version in `requirements.txt` |
+| MongoDB Atlas network access | Connection fails if the IP isn't allowed | Setup guide for the Atlas network access list |
+
+---
+
+## 7. Change Log
+
+| Date | Change |
+| ---- | ------ |
+| 2026-11-28 | Initial `tasks.md` created from the master project prompt, awaiting owner review |
+| 2026-11-28 | Replaced Qdrant with embedded ChromaDB; BM25 moved to the separate `rank_bm25` library; RRF + BGE reranker retained; Docker/WSL 2 removed from prerequisites; added dependency, environment-variable, and retrieval-pipeline sections (2.4–2.6); updated Phases 1, 5, 6, 7, 8, 12, 13, decisions, and risks |
+| 2026-11-28 | Plan approved. Phase 1 implemented: Git repo, monorepo scaffold (Vite 8 + React 19 client, Express 5 server, FastAPI AI service with embedded ChromaDB 1.5.9 + rank-bm25 0.2.2), lint/format tooling, smoke tests, dev launcher. Push pending GitHub repo URL. Fixed `.gitignore` `models/` rule that would have hidden `server/src/models/` |

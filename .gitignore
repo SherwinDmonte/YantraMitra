@@ -1,0 +1,69 @@
+# ==========================================================
+# YantraMitra - root .gitignore
+# ==========================================================
+
+# ---------- Secrets / environment ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------- Node / JavaScript ----------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.eslintcache
+coverage/
+
+# Build output
+dist/
+dist-ssr/
+build/
+*.local
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# ---------- Local data (keep folder placeholders only) ----------
+storage/**
+!storage/
+!storage/*/
+!storage/**/.gitkeep
+
+# Hugging Face / model caches (if placed inside the project).
+# Anchored so they do NOT match source folders such as server/src/models/.
+.cache/
+/ai-service/models/
+/ai-service/hf_cache/
+/hf_cache/
+
+# ---------- Logs ----------
+logs/
+*.log
+
+# ---------- OS / editor ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# ---------- Claude Code local settings ----------
+.claude/settings.local.json
