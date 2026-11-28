@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 2: complete and pushed, awaiting owner approval (then merge into `main`) |
-| **Last completed task** | 2.5.3: Phase 2 verified, committed and pushed |
-| **Next task** | After approval: merge `feature/phase-2-backend-core` → `main`, then Phase 3 task 3.1.1 |
+| **Current phase** | Phase 3: complete and pushed, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 3.5.3: Phase 3 verified, committed and pushed |
+| **Next task** | After approval: merge `feature/phase-3-frontend-core` → `main`, then Phase 4 task 4.1.1 |
 | **Last updated** | 2026-11-28 |
 
 ### Phase Overview
@@ -42,8 +42,8 @@
 | # | Phase | Status |
 | - | ----- | ------ |
 | 1 | Project Foundation, Local Environment & Version Control | ✅ Completed & approved (merged into `main`) |
-| 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ✅ Completed (awaiting approval to merge) |
-| 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ⬜ Pending |
+| 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ✅ Completed & approved (merged into `main`) |
+| 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ✅ Completed (awaiting approval to merge) |
 | 4 | Machine Management & Dashboard | ⬜ Pending |
 | 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ⬜ Pending |
 | 6 | Knowledge Base: Document Ingestion & Management | ⬜ Pending |
@@ -238,33 +238,33 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** A professional, industrial-themed React shell with working login and registration.
 
 #### 3.1 Setup
-- ⬜ **3.1.1** Install and configure Tailwind CSS, Lucide React, Axios, and React Router
-- ⬜ **3.1.2** Define design tokens: industrial colour palette (steel/graphite neutrals, safety-amber accent, status colours), typography, spacing, radii
-- ⬜ **3.1.3** Axios instance with base URL, JWT interceptor, and 401 handling
+- ✅ **3.1.1** Install and configure Tailwind CSS, Lucide React, Axios, and React Router: *Tailwind CSS 4 (Vite plugin), Lucide React, Axios, React Router 7*
+- ✅ **3.1.2** Define design tokens: industrial colour palette (steel/graphite neutrals, safety-amber accent, status colours), typography, spacing, radii: *`@theme` tokens in `client/src/index.css`: steel neutrals, safety-amber brand, status colours*
+- ✅ **3.1.3** Axios instance with base URL, JWT interceptor, and 401 handling: *`lib/api.js`: base URL, JWT interceptor, 401 → session end, `parseApiError` maps server field errors*
 
 #### 3.2 Reusable UI Components
-- ⬜ **3.2.1** Button, Input, Select, Textarea, Badge, Card, Modal, Tabs, Table
-- ⬜ **3.2.2** Loader / Skeleton, EmptyState, ErrorState components
-- ⬜ **3.2.3** Toast notification system
-- ⬜ **3.2.4** Status indicators (e.g. document status, confidence level)
+- ✅ **3.2.1** Button, Input, Select, Textarea, Badge, Card, Modal, Tabs, Table
+- ✅ **3.2.2** Loader / Skeleton, EmptyState, ErrorState components
+- ✅ **3.2.3** Toast notification system: *react-hot-toast wrapper (`lib/toast.jsx`), top-center*
+- ✅ **3.2.4** Status indicators (e.g. document status, confidence level): *DocumentStatusBadge, SessionStatusBadge, ConfidenceMeter, EvidenceTypeBadge*
 
 #### 3.3 Layout & Routing
-- ⬜ **3.3.1** App layout: collapsible sidebar navigation + top bar (user menu)
-- ⬜ **3.3.2** Route map for all 13 pages (placeholders for later phases)
-- ⬜ **3.3.3** `AuthContext` (current user, login, logout, token persistence)
-- ⬜ **3.3.4** `ProtectedRoute` and public-only routes
-- ⬜ **3.3.5** 404 page
+- ✅ **3.3.1** App layout: collapsible sidebar navigation + top bar (user menu)
+- ✅ **3.3.2** Route map for all 13 pages (placeholders for later phases): *all 13 pages routed; unbuilt pages show a placeholder naming their phase*
+- ✅ **3.3.3** `AuthContext` (current user, login, logout, token persistence)
+- ✅ **3.3.4** `ProtectedRoute` and public-only routes
+- ✅ **3.3.5** 404 page
 
 #### 3.4 Pages
-- ⬜ **3.4.1** Landing page (product intro, features, architecture highlights, CTA)
-- ⬜ **3.4.2** Login page (validation, error states)
-- ⬜ **3.4.3** Registration page (validation, password rules)
-- ⬜ **3.4.4** Logout flow
+- ✅ **3.4.1** Landing page (product intro, features, architecture highlights, CTA)
+- ✅ **3.4.2** Login page (validation, error states)
+- ✅ **3.4.3** Registration page (validation, password rules)
+- ✅ **3.4.4** Logout flow
 
 #### 3.5 Verification
-- ⬜ **3.5.1** End-to-end manual test: register → login → protected route → logout
-- ⬜ **3.5.2** Responsive check (mobile / tablet / desktop)
-- ⬜ **3.5.3** Commit, push, update `tasks.md`, post the Phase 3 completion report
+- ✅ **3.5.1** End-to-end manual test: register → login → protected route → logout: *automated in Edge (Playwright): 29/29 checks passed (register, login, wrong password, reload, redirect-back, logout, invalid token)*
+- ✅ **3.5.2** Responsive check (mobile / tablet / desktop): *390px / 820px / 1440px checked, no horizontal overflow; screenshots reviewed*
+- ✅ **3.5.3** Commit, push, update `tasks.md`, post the Phase 3 completion report: *pushed to `feature/phase-3-frontend-core`*
 
 ---
 
@@ -656,3 +656,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-28 | GitHub remote added; `main` and `feature/phase-1-foundation` pushed. Phase 1 complete, awaiting approval |
 | 2026-11-28 | Phase 1 approved and merged into `main`. Phase 2 started: env validation (Zod), MongoDB connection, 7 Mongoose models, JWT auth endpoints, error handling, rate limiting, Postman collection, verify script. Replaced `nodemon` (audit warning) with built-in `node --watch`. Added `MONGODB_DB_NAME`, `BCRYPT_SALT_ROUNDS` env vars. Chose Zod for request validation (D6) |
 | 2026-11-28 | Atlas connection verified; all 7 collections' indexes created; auth verification 22/22 passed; real server start + CORS checked. Phase 2 complete, awaiting approval |
+| 2026-11-28 | Phase 2 approved and merged. Phase 3 complete: design tokens, UI component library, sidebar/topbar layout, auth context + guards, landing/login/register/404/dashboard shell, placeholders for later pages. JWT kept in localStorage (trade-off documented in `lib/tokenStorage.js`). Verified with 29 automated browser checks (test users removed from Atlas afterwards) |
