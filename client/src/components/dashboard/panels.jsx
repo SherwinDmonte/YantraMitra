@@ -135,7 +135,7 @@ export function RecentDocuments({ documents }) {
             className="border-none py-8"
             icon={FileText}
             title="No documents uploaded"
-            description="Manual upload arrives in Phase 6."
+            description="Upload manuals to build your knowledge base."
           />
         ) : (
           <ul className="divide-y divide-steel-100">
