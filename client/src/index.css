@@ -1,30 +1,110 @@
-/* Phase 1 placeholder styles. Tailwind CSS is introduced in Phase 3. */
-:root {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
+@import 'tailwindcss';
+
+/*
+ * YantraMitra design tokens
+ * -------------------------
+ * steel  : cool graphite neutrals (UI chrome, text, borders)
+ * brand  : safety amber (primary actions, highlights) — the colour of industrial signage
+ * status : success / warning / danger / info for machine and document states
+ */
+@theme {
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
-  color: #e5e7eb;
-  background-color: #111827;
+  --font-mono:
+    'JetBrains Mono', ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono',
+    monospace;
+
+  --color-steel-50: #f6f7f9;
+  --color-steel-100: #eceef2;
+  --color-steel-200: #d5dae2;
+  --color-steel-300: #b0b9c7;
+  --color-steel-400: #8593a7;
+  --color-steel-500: #66758c;
+  --color-steel-600: #515e73;
+  --color-steel-700: #424c5e;
+  --color-steel-800: #2b323e;
+  --color-steel-900: #1c2129;
+  --color-steel-950: #12151b;
+
+  --color-brand-50: #fff8eb;
+  --color-brand-100: #feeac7;
+  --color-brand-200: #fdd38a;
+  --color-brand-300: #fcb84d;
+  --color-brand-400: #fb9f24;
+  --color-brand-500: #f57e0b;
+  --color-brand-600: #d95c06;
+  --color-brand-700: #b43e09;
+  --color-brand-800: #92300e;
+  --color-brand-900: #78290f;
+
+  --color-success-50: #ecfdf3;
+  --color-success-500: #16a34a;
+  --color-success-700: #15803d;
+  --color-warning-50: #fefce8;
+  --color-warning-500: #eab308;
+  --color-warning-700: #a16207;
+  --color-danger-50: #fef2f2;
+  --color-danger-500: #dc2626;
+  --color-danger-700: #b91c1c;
+  --color-info-50: #eff6ff;
+  --color-info-500: #2563eb;
+  --color-info-700: #1d4ed8;
+
+  --radius-card: 0.75rem;
+  --shadow-card: 0 1px 2px 0 rgb(18 21 27 / 0.06), 0 1px 3px 0 rgb(18 21 27 / 0.08);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-slide-in: slide-in 200ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
 }
 
-body {
-  margin: 0;
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-steel-50 font-sans text-steel-900;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
 }
 
-.placeholder {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  text-align: center;
-}
+@layer components {
+  /* Subtle blueprint grid used on hero / auth panels */
+  .bg-blueprint {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
 
-.placeholder h1 {
-  margin: 0;
-  color: #f59e0b;
+  /* Diagonal hazard stripe accent */
+  .hazard-stripe {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--color-brand-500) 0 10px,
+      var(--color-steel-900) 10px 20px
+    );
+  }
 }
