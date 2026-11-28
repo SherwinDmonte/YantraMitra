@@ -1,7 +1,6 @@
 # YantraMitra AI service: runtime dependencies (Python 3.11)
-# Phase 1 baseline. Later phases add: sentence-transformers, torch (CPU),
-# langchain, langchain-text-splitters, langchain-google-genai, tavily-python,
-# trafilatura, beautifulsoup4, pymupdf.
+# Later phases add: sentence-transformers, torch (CPU), langchain-text-splitters,
+# tavily-python, trafilatura, beautifulsoup4, pymupdf.
 
 fastapi==0.165.0
 uvicorn[standard]==0.55.0
@@ -10,3 +9,8 @@ pydantic-settings==2.16.3
 python-dotenv==1.2.4
 chromadb==1.5.9
 rank-bm25==0.2.2
+
+# LLM (Phase 5+): Gemini via LangChain; google-genai is also used directly for status checks
+langchain-google-genai==4.5.3
+langchain-core==1.8.5
+google-genai==3.6.1

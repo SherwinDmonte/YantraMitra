@@ -1,27 +1,32 @@
-from fastapi.testclient import TestClient
-
-from app.core.config import get_settings
-
-
-def test_health_reports_chromadb(tmp_path, monkeypatch):
-    # Use a throwaway ChromaDB directory so tests never touch real data.
-    monkeypatch.setenv("CHROMA_PERSIST_DIR", str(tmp_path / "chroma"))
-    get_settings.cache_clear()
-
-    from app.rag import vector_store
-
-    vector_store.get_chroma_client.cache_clear()
-
-    from app.main import app
-
-    with TestClient(app) as client:
-        response = client.get("/health")
+def test_health_reports_components(client):
+    response = client.get("/health")
 
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["chromadb"]["status"] == "ok"
-    assert body["chromadb"]["chunks"] == 0
+    assert body["components"]["chromadb"]["status"] == "ok"
+    assert body["components"]["chromadb"]["chunks"] == 0
+    assert body["components"]["bm25_index"]["status"] == "not_built"
+    # Health never exposes secrets, only whether they are configured.
+    assert "gemini_api_key" not in response.text.lower()
 
-    get_settings.cache_clear()
-    vector_store.get_chroma_client.cache_clear()
+
+def test_request_id_is_returned_and_propagated(client):
+    response = client.get("/health", headers={"X-Request-ID": "abc123"})
+    assert response.headers["X-Request-ID"] == "abc123"
+    assert len(client.get("/health").headers["X-Request-ID"]) == 12
+
+
+def test_unknown_route_uses_error_format(client):
+    response = client.get("/nope")
+    assert response.status_code == 404
+    assert response.json() == {
+        "success": False,
+        "error": {"code": "not_found", "message": "Not Found"},
+    }
+
+
+def test_openapi_docs_available(client):
+    assert client.get("/docs").status_code == 200
+    paths = client.get("/openapi.json").json()["paths"]
+    assert "/internal/report" in paths and "/internal/retrieve/hybrid" in paths

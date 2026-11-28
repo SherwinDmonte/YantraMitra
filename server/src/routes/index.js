@@ -2,19 +2,25 @@ import { Router } from 'express';
 
 import { dbStatus } from '../config/db.js';
 import config from '../config/env.js';
+import aiClient from '../services/aiClient.js';
 import authRoutes from './auth.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import machineRoutes from './machine.routes.js';
+import systemRoutes from './system.routes.js';
 
 const router = Router();
 
-router.get('/health', (_req, res) => {
+router.get('/health', async (_req, res) => {
   const database = dbStatus();
-  res.status(database === 'connected' ? 200 : 503).json({
-    success: database === 'connected',
+  const ai = await aiClient.health(); // short timeout, never throws
+  const ok = database === 'connected';
+  // The API itself is healthy when its database is up; the AI service is reported separately.
+  res.status(ok ? 200 : 503).json({
+    success: ok,
     service: 'yantramitra-server',
-    status: database === 'connected' ? 'ok' : 'degraded',
+    status: ok && ai.reachable ? 'ok' : 'degraded',
     database,
+    aiService: { reachable: ai.reachable, status: ai.status },
     environment: config.nodeEnv,
     timestamp: new Date().toISOString(),
   });
@@ -23,5 +29,6 @@ router.get('/health', (_req, res) => {
 router.use('/auth', authRoutes);
 router.use('/machines', machineRoutes);
 router.use('/dashboard', dashboardRoutes);
+router.use('/system', systemRoutes);
 
 export default router;

@@ -31,7 +31,11 @@ const envSchema = z.object({
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
 
   AI_SERVICE_URL: z.url().default('http://127.0.0.1:8000'),
-  INTERNAL_API_KEY: z.string().default(''),
+  INTERNAL_API_KEY: z
+    .string({ error: 'INTERNAL_API_KEY is required (must match ai-service/.env)' })
+    .min(32, 'INTERNAL_API_KEY must be at least 32 characters (must match ai-service/.env)'),
+  // Long default: report generation (retrieval + web + LLM) can take a while.
+  AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
 
   UPLOAD_DIR: z.string().default('../storage/uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(25),
@@ -58,7 +62,11 @@ const config = Object.freeze({
   mongo: { uri: env.MONGODB_URI, dbName: env.MONGODB_DB_NAME },
   jwt: { secret: env.JWT_SECRET, expiresIn: env.JWT_EXPIRES_IN },
   bcryptSaltRounds: env.BCRYPT_SALT_ROUNDS,
-  aiService: { url: env.AI_SERVICE_URL, internalApiKey: env.INTERNAL_API_KEY },
+  aiService: {
+    url: env.AI_SERVICE_URL.replace(/\/+$/, ''),
+    internalApiKey: env.INTERNAL_API_KEY,
+    timeoutMs: env.AI_SERVICE_TIMEOUT_MS,
+  },
   uploads: { dir: env.UPLOAD_DIR, maxMb: env.MAX_UPLOAD_MB },
 });
 
