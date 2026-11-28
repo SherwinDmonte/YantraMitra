@@ -10,7 +10,8 @@
     "format": "prettier --write \"src/**/*.js\" \"scripts/**/*.js\"",
     "format:check": "prettier --check \"src/**/*.js\" \"scripts/**/*.js\"",
     "verify:auth": "node scripts/verify-auth.js",
-    "verify:machines": "node scripts/verify-machines.js"
+    "verify:machines": "node scripts/verify-machines.js",
+    "verify:ai": "node scripts/verify-ai.js"
   },
   "license": "MIT",
   "dependencies": {
