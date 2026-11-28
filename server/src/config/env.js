@@ -1,7 +1,13 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config({ quiet: true });
+// server/ folder: relative paths in .env are resolved against it, not the current directory.
+const SERVER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+dotenv.config({ path: path.join(SERVER_DIR, '.env'), quiet: true });
 
 /**
  * All environment variables are validated once at startup.
@@ -67,7 +73,7 @@ const config = Object.freeze({
     internalApiKey: env.INTERNAL_API_KEY,
     timeoutMs: env.AI_SERVICE_TIMEOUT_MS,
   },
-  uploads: { dir: env.UPLOAD_DIR, maxMb: env.MAX_UPLOAD_MB },
+  uploads: { dir: path.resolve(SERVER_DIR, env.UPLOAD_DIR), maxMb: env.MAX_UPLOAD_MB },
 });
 
 export default config;
