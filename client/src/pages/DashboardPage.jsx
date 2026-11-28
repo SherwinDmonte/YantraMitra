@@ -1,19 +1,103 @@
-import { Cog, FileText, History, TriangleAlert, Wrench } from 'lucide-react';
+import { Cog, FileText, TriangleAlert, Wrench } from 'lucide-react';
 
+import { SessionsByCategoryChart, SessionsOverTimeChart } from '../components/dashboard/charts';
+import {
+  RecentActivity,
+  RecentDocuments,
+  RecentErrorCodes,
+  RecentReports,
+} from '../components/dashboard/panels';
 import { PageHeader } from '../components/layout/PageHeader';
-import { Button, Card, CardBody, CardHeader, EmptyState, StatCard } from '../components/ui';
+import { Button, ErrorState, Skeleton, StatCard } from '../components/ui';
+import { useApi } from '../hooks/useApi';
 import { useAuth } from '../hooks/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { formatNumber } from '../lib/format';
 import { PATHS } from '../routes/paths';
+import { dashboardService } from '../services/dashboard.service';
 
-/**
- * Phase 3: dashboard shell with layout and empty states.
- * Phase 4 connects these cards to GET /api/dashboard/stats.
- */
+const DAYS = 30;
+
+function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading dashboard">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-[7.5rem] rounded-card" />
+        ))}
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Skeleton className="h-80 rounded-card lg:col-span-2" />
+        <Skeleton className="h-80 rounded-card" />
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   useDocumentTitle('Dashboard');
   const { user } = useAuth();
   const firstName = user?.name?.split(' ')[0] ?? '';
+  const { data, loading, error, reload } = useApi(
+    (signal) => dashboardService.stats({ days: DAYS }, { signal }),
+    [],
+  );
+
+  let body;
+  if (error && !data) {
+    body = (
+      <ErrorState title="Could not load the dashboard" message={error.message} onRetry={reload} />
+    );
+  } else if (loading && !data) {
+    body = <DashboardSkeleton />;
+  } else {
+    const { totals, charts } = data;
+    body = (
+      <>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Troubleshooting sessions"
+            value={formatNumber(totals.sessions)}
+            icon={Wrench}
+            hint={`${formatNumber(totals.reports)} report${totals.reports === 1 ? '' : 's'} generated`}
+          />
+          <StatCard
+            label="Machines analysed"
+            value={formatNumber(totals.machinesAnalysed)}
+            icon={Cog}
+            hint={`${formatNumber(totals.machinesRegistered)} registered`}
+          />
+          <StatCard
+            label="Documents uploaded"
+            value={formatNumber(totals.documents)}
+            icon={FileText}
+            hint={`${formatNumber(totals.documentsIndexed)} indexed`}
+          />
+          <StatCard
+            label="Error codes searched"
+            value={formatNumber(totals.errorCodes)}
+            icon={TriangleAlert}
+            hint="Distinct codes"
+          />
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          <SessionsOverTimeChart data={charts.sessionsOverTime} days={charts.days} />
+          <SessionsByCategoryChart data={charts.sessionsByCategory} />
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          <RecentReports reports={data.recentReports} />
+          <RecentErrorCodes codes={data.recentErrorCodes} />
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <RecentActivity items={data.recentActivity} />
+          <RecentDocuments documents={data.recentDocuments} />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -27,52 +111,7 @@ export default function DashboardPage() {
           </Button>
         }
       />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Troubleshooting sessions"
-          value="—"
-          icon={Wrench}
-          hint="Available in Phase 4"
-        />
-        <StatCard label="Machines analysed" value="—" icon={Cog} hint="Available in Phase 4" />
-        <StatCard label="Documents indexed" value="—" icon={FileText} hint="Available in Phase 6" />
-        <StatCard
-          label="Error codes searched"
-          value="—"
-          icon={TriangleAlert}
-          hint="Available in Phase 4"
-        />
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader
-            title="Recent reports"
-            description="Latest troubleshooting reports"
-            icon={FileText}
-          />
-          <CardBody>
-            <EmptyState
-              className="border-none"
-              icon={FileText}
-              title="No reports yet"
-              description="Start a troubleshooting session to generate your first evidence-based report."
-              action={
-                <Button to={PATHS.newTroubleshooting} variant="secondary" leftIcon={Wrench}>
-                  Start troubleshooting
-                </Button>
-              }
-            />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="Recent activity" icon={History} />
-          <CardBody>
-            <EmptyState className="border-none" icon={History} title="No activity yet" />
-          </CardBody>
-        </Card>
-      </div>
+      {body}
     </>
   );
 }

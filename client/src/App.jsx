@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  Cog,
   FileText,
   History,
   MessageSquareText,
@@ -15,6 +14,8 @@ import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import LandingPage from './pages/LandingPage';
+import MachineDetailPage from './pages/machines/MachineDetailPage';
+import MachinesPage from './pages/machines/MachinesPage';
 import NotFoundPage from './pages/NotFoundPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import { ProtectedRoute, PublicOnlyRoute } from './routes/guards';
@@ -47,13 +48,6 @@ const UPCOMING = [
   },
   { path: PATHS.reportDetails(), title: 'Report Details', icon: FileText, phase: 11 },
   {
-    path: PATHS.machines,
-    title: 'Machines',
-    icon: Cog,
-    phase: 4,
-    description: 'Manage the equipment you troubleshoot.',
-  },
-  {
     path: PATHS.knowledgeBase,
     title: 'Knowledge Base',
     icon: BookOpen,
@@ -84,6 +78,8 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path={PATHS.dashboard} element={<DashboardPage />} />
+          <Route path={PATHS.machines} element={<MachinesPage />} />
+          <Route path={PATHS.machineDetails()} element={<MachineDetailPage />} />
           {UPCOMING.map(({ path, ...page }) => (
             <Route key={path} path={path} element={<PlaceholderPage {...page} />} />
           ))}

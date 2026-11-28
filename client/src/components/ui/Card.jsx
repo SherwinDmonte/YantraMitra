@@ -30,7 +30,7 @@ export function CardHeader({ title, description, icon: Icon, action, className }
           {description && <p className="mt-0.5 text-sm text-steel-500">{description}</p>}
         </div>
       </div>
-      {action}
+      {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
     </div>
   );
 }
