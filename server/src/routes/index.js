@@ -3,6 +3,8 @@ import { Router } from 'express';
 import { dbStatus } from '../config/db.js';
 import config from '../config/env.js';
 import authRoutes from './auth.routes.js';
+import dashboardRoutes from './dashboard.routes.js';
+import machineRoutes from './machine.routes.js';
 
 const router = Router();
 
@@ -19,5 +21,7 @@ router.get('/health', (_req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/machines', machineRoutes);
+router.use('/dashboard', dashboardRoutes);
 
 export default router;
