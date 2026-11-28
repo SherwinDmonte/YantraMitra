@@ -1,0 +1,61 @@
+# YantraMitra
+
+**Your Intelligent Industrial Companion** · *Har Machine Ka Intelligent Saathi*
+
+YantraMitra is an AI-powered industrial troubleshooting and maintenance assistant. It combines a MERN-stack application with a Python FastAPI service that runs a **Hybrid RAG** pipeline: ChromaDB semantic search plus BM25 keyword search, fused with Reciprocal Rank Fusion, reranked with a BGE cross-encoder, and grounded in Google Gemini. Tavily adds live web discovery of manuals and error-code references.
+
+> 🚧 **Work in progress.** This README is a placeholder; the full documentation (architecture, screenshots, detailed setup) is written in Phase 13. Development progress is tracked in [tasks.md](tasks.md).
+
+## Repository Structure
+
+| Folder | Description |
+| ------ | ----------- |
+| `client/` | React + Vite frontend |
+| `server/` | Node.js + Express REST API (auth, MongoDB) |
+| `ai-service/` | Python + FastAPI service (ingestion, hybrid retrieval, Gemini) |
+| `storage/` | Local data: uploads, ChromaDB store, BM25 cache, web cache (git-ignored) |
+| `docs/` | Architecture diagrams, API docs, Postman collection |
+| `scripts/` | Developer convenience scripts |
+
+## Prerequisites
+
+- Node.js ≥ 20 and npm
+- Python 3.11 (64-bit)
+- Git
+
+No Docker is required: ChromaDB runs embedded inside the Python service.
+
+## Quick Start (local development)
+
+```powershell
+# 1. Install JavaScript dependencies
+npm run install:all
+
+# 2. Create the Python virtual environment
+cd ai-service
+py -3.11 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+cd ..
+
+# 3. Create .env files from the examples and fill in values
+copy server\.env.example server\.env
+copy ai-service\.env.example ai-service\.env
+copy client\.env.example client\.env
+
+# 4. Start all services (opens three terminal windows)
+npm run dev
+```
+
+| Service | URL |
+| ------- | --- |
+| Frontend | http://localhost:5173 |
+| Express API | http://localhost:5000/api/health |
+| AI service | http://127.0.0.1:8000/health (OpenAPI docs at `/docs`) |
+
+## License
+
+To be added in Phase 13.
+
+## Development Workflow
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for branching and commit conventions.
