@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 4: complete and pushed, awaiting owner approval (then merge into `main`) |
-| **Last completed task** | 4.4.3: Phase 4 verified, committed and pushed |
-| **Next task** | After approval: merge `feature/phase-4-machines-dashboard` → `main`, then Phase 5 task 5.1.1 |
+| **Current phase** | Phase 5: complete and pushed, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 5.6.3: Phase 5 verified, committed and pushed |
+| **Next task** | After approval: merge `feature/phase-5-ai-service` → `main`, then Phase 6 task 6.1.1 |
 | **Last updated** | 2026-11-28 |
 
 ### Phase Overview
@@ -44,8 +44,8 @@
 | 1 | Project Foundation, Local Environment & Version Control | ✅ Completed & approved (merged into `main`) |
 | 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ✅ Completed & approved (merged into `main`) |
 | 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ✅ Completed & approved (merged into `main`) |
-| 4 | Machine Management & Dashboard | ✅ Completed (awaiting approval to merge) |
-| 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ⬜ Pending |
+| 4 | Machine Management & Dashboard | ✅ Completed & approved (merged into `main`) |
+| 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ✅ Completed (awaiting approval to merge) |
 | 6 | Knowledge Base: Document Ingestion & Management | ⬜ Pending |
 | 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ⬜ Pending |
 | 8 | Live Web RAG (Tavily Discovery & Extraction) | ⬜ Pending |
@@ -138,8 +138,8 @@ Everything the project owner must do personally. Each item is also flagged insid
 | M4 | Configure Git identity (`git config user.name` / `user.email`) and GitHub authentication (HTTPS token or SSH key) | Phase 1 | ✅ |
 | M5 | Create a MongoDB Atlas free (M0) cluster, a database user, a network access rule, and copy the connection string into `server/.env` | Phase 2 | ✅ |
 | M6 | Choose a strong `JWT_SECRET` and place it in `server/.env` | Phase 2 | ✅ |
-| M7 | Generate a shared `INTERNAL_API_KEY` and place it in both `server/.env` and `ai-service/.env` | Phase 5 | ⬜ |
-| M8 | Create a Google AI Studio account and a Gemini API key, placed in `ai-service/.env` | Phase 5 / 9 | ⬜ |
+| M7 | Generate a shared `INTERNAL_API_KEY` and place it in both `server/.env` and `ai-service/.env` | Phase 5 | ✅ (identical in both .env files, verified) |
+| M8 | Create a Google AI Studio account and a Gemini API key, placed in `ai-service/.env` | Phase 5 / 9 | ✅ (key verified against the Gemini API) |
 | M9 | Allow the first-time download of the BGE embedding (~130 MB) and reranker (~1.1 GB) models from Hugging Face | Phase 6 / 7 | ⬜ |
 | M10 | Create a Tavily account and an API key (free tier), placed in `ai-service/.env` | Phase 8 | ⬜ |
 | M11 | Provide 2–5 sample PDF manuals you are legally allowed to use, for testing and demonstration | Phase 6 | ⬜ |
@@ -302,35 +302,35 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** A structured, secured FastAPI service that Express can call reliably.
 
 #### 5.1 FastAPI Setup
-- ⬜ **5.1.1** App factory, routers, CORS disabled for public access (internal service only), bind to `127.0.0.1:8000`
-- ⬜ **5.1.2** Settings management with `pydantic-settings` and `.env`
-- ⬜ **5.1.3** Structured logging and global exception handlers
-- ⬜ **5.1.4** `GET /health` that reports ChromaDB (collection reachable, chunk count), BM25 index status, Gemini/Tavily key presence, and model-load status
-- ⬜ **5.1.5** Lifespan startup: initialise a single ChromaDB `PersistentClient` and collection; run Uvicorn with **one worker** (embedded ChromaDB must not be opened by several processes at once)
+- ✅ **5.1.1** App factory, routers, CORS disabled for public access (internal service only), bind to `127.0.0.1:8000`: *`create_app()` factory, routers, no CORS, bound to 127.0.0.1:8000 (verified unreachable from LAN IP)*
+- ✅ **5.1.2** Settings management with `pydantic-settings` and `.env`: *strong `INTERNAL_API_KEY` (≥32) required; Gemini model + fallback list; body-size limit*
+- ✅ **5.1.3** Structured logging and global exception handlers: *single-line logs with request ids; every error as `{success:false, error:{code,message,details}}`*
+- ✅ **5.1.4** `GET /health` that reports ChromaDB (collection reachable, chunk count), BM25 index status, Gemini/Tavily key presence, and model-load status: *`/health` reports ChromaDB, BM25, models, Gemini/Tavily configuration (no secrets, no external calls)*
+- ✅ **5.1.5** Lifespan startup: initialise a single ChromaDB `PersistentClient` and collection; run Uvicorn with **one worker** (embedded ChromaDB must not be opened by several processes at once): *single ChromaDB client opened in lifespan; one-worker rule documented in `app/main.py`*
 
 #### 5.2 Internal Security
-- ⬜ **5.2.1** Shared-secret header (`X-Internal-API-Key`) dependency on all internal routes 👤 (M7)
-- ⬜ **5.2.2** Request size limits and input validation
+- ✅ **5.2.1** Shared-secret header (`X-Internal-API-Key`) dependency on all internal routes 👤 (M7): *constant-time key comparison; 401 on missing/wrong key for all `/internal/*` routes*
+- ✅ **5.2.2** Request size limits and input validation: *413 above `MAX_REQUEST_BYTES` (also for chunked bodies); unknown fields rejected (422)*
 
 #### 5.3 Pydantic Schemas (contracts for all internal endpoints)
-- ⬜ **5.3.1** Ingestion request/response
-- ⬜ **5.3.2** Embedding request/response
-- ⬜ **5.3.3** Knowledge-base retrieval, web search, hybrid retrieval, and rerank request/response
-- ⬜ **5.3.4** Generation and troubleshooting-report request/response (machine context, symptoms, evidence, citations)
-- ⬜ **5.3.5** Shared models: `MachineContext`, `EvidenceChunk`, `SourceMetadata`, `Citation`
+- ✅ **5.3.1** Ingestion request/response
+- ✅ **5.3.2** Embedding request/response
+- ✅ **5.3.3** Knowledge-base retrieval, web search, hybrid retrieval, and rerank request/response
+- ✅ **5.3.4** Generation and troubleshooting-report request/response (machine context, symptoms, evidence, citations)
+- ✅ **5.3.5** Shared models: `MachineContext`, `EvidenceChunk`, `SourceMetadata`, `Citation`: *plus enums (categories, evidence types, confidence) and the full 11-section report model*
 
 #### 5.4 Internal Endpoint Stubs
-- ⬜ **5.4.1** `/internal/ingest`, `/internal/embed`, `/internal/retrieve/kb`, `/internal/search/web`, `/internal/retrieve/hybrid`, `/internal/rerank`, `/internal/generate`, `/internal/report`, `/internal/documents/{id}` (delete vectors)
-- ⬜ **5.4.2** Auto-generated OpenAPI docs at `/docs` for local testing
+- ✅ **5.4.1** `/internal/ingest`, `/internal/embed`, `/internal/retrieve/kb`, `/internal/search/web`, `/internal/retrieve/hybrid`, `/internal/rerank`, `/internal/generate`, `/internal/report`, `/internal/documents/{id}` (delete vectors): *all contracts validated; handlers return 501 with the phase that implements them; plus `/internal/status`*
+- ✅ **5.4.2** Auto-generated OpenAPI docs at `/docs` for local testing: *40 schemas in OpenAPI*
 
 #### 5.5 Node Client for the AI Service
-- ⬜ **5.5.1** `server/services/aiClient.js`: Axios client with base URL, internal key, timeouts, retries, and error mapping
-- ⬜ **5.5.2** Gemini API key check: minimal connectivity test 👤 (M8)
+- ✅ **5.5.1** `server/services/aiClient.js`: Axios client with base URL, internal key, timeouts, retries, and error mapping: *built on Node's fetch (no new dependency); retries GET/DELETE only; maps errors to 501/502/503/504*
+- ✅ **5.5.2** Gemini API key check: minimal connectivity test 👤 (M8): *key accepted; `gemini-2.5-flash` + 2 fallbacks available (checked via metadata, no token cost)*
 
 #### 5.6 Verification
-- ⬜ **5.6.1** Express → FastAPI round-trip test through a health endpoint
-- ⬜ **5.6.2** Verify that requests without the internal key are rejected
-- ⬜ **5.6.3** Commit, push, update `tasks.md`, post the Phase 5 completion report
+- ✅ **5.6.1** Express → FastAPI round-trip test through a health endpoint: *`GET /api/health` (AI reachability) + `GET /api/system/ai-status` (authenticated round trip); `npm run verify:ai` 13/13*
+- ✅ **5.6.2** Verify that requests without the internal key are rejected: *pytest: 50/50 incl. 401 for every internal route*
+- ✅ **5.6.3** Commit, push, update `tasks.md`, post the Phase 5 completion report: *pushed to `feature/phase-5-ai-service`*
 
 ---
 
@@ -620,7 +620,7 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D5 | PDF report generation | `pdfkit` in Node (free, lightweight); alternative: `ReportLab` in Python | ✅ Approved (2026-11-28) |
 | D6 | Additional free libraries | Multer, Helmet, Morgan, express-rate-limit, express-validator/Zod, a toast library (e.g. `react-hot-toast`), a chart library (e.g. `recharts`), Jest/Supertest, Vitest, pytest, Ruff. All are free and open source. | ✅ Approved (2026-11-28) |
 | D7 | Additional endpoints beyond the original API list | `GET /api/dashboard/stats`, `GET /api/documents/:id`, `PUT /api/auth/me`, `PUT /api/auth/password` | ✅ Approved (2026-11-28) |
-| D8 | Gemini model | Current free-tier Gemini Flash model, configurable via `GEMINI_MODEL` env variable | ✅ Approved (2026-11-28) |
+| D8 | Gemini model | `gemini-2.5-flash` (responded reliably in testing; newer `gemini-3.x-flash` returned 503 "high demand"), configurable via `GEMINI_MODEL`, with `GEMINI_FALLBACK_MODELS` = `gemini-2.5-flash-lite`, `gemini-3.5-flash-lite` | ✅ Approved (2026-11-28); model chosen in Phase 5 |
 | D9 | Ingestion execution | FastAPI `BackgroundTasks` (no extra queue infrastructure such as Redis/Celery for local use) | ✅ Approved (2026-11-28) |
 | D10 | Branching strategy | `main` + one feature branch per phase, merged after phase approval | ✅ Approved (2026-11-28) |
 | D11 | Vector database | **ChromaDB** replaces Qdrant. Docker is removed from the stack. | ✅ Owner-requested (2026-11-28) |
@@ -659,3 +659,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-28 | Atlas connection verified; all 7 collections' indexes created; auth verification 22/22 passed; real server start + CORS checked. Phase 2 complete, awaiting approval |
 | 2026-11-28 | Phase 2 approved and merged. Phase 3 complete: design tokens, UI component library, sidebar/topbar layout, auth context + guards, landing/login/register/404/dashboard shell, placeholders for later pages. JWT kept in localStorage (trade-off documented in `lib/tokenStorage.js`). Verified with 29 automated browser checks (test users removed from Atlas afterwards) |
 | 2026-11-28 | Phase 3 approved and merged. Phase 4 complete: Machines CRUD API + dashboard stats API, machines list/detail/form UI, live dashboard with charts. Fixed mobile chart overflow and an uncapped error-code total. Added task 12.1.5 (bundle code-splitting) |
+| 2026-11-28 | Phase 4 approved and merged. Phase 5 complete: FastAPI app factory, structured logging, error format, internal-key security, body-size limit, all Pydantic contracts, internal endpoint stubs (501), Gemini status check, Node `aiClient` with timeouts/retries/error mapping, `/api/system/ai-status`. Tests: pytest 50/50, verify:ai 13/13, earlier suites unchanged |
