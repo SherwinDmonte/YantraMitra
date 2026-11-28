@@ -1,34 +1,72 @@
 """Shared pytest fixtures.
 
-Tests never touch real data or external APIs: ChromaDB uses a temporary folder,
-the internal key is a test value and Gemini calls are mocked.
+Tests never touch real data or external APIs: ChromaDB, uploads and BM25 snapshots
+use temporary folders, the internal key is a test value, Gemini is mocked and the
+embedding model is replaced by a fast deterministic fake (unless a test opts in).
 """
+
+import hashlib
+import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 TEST_KEY = "test-internal-key-0123456789abcdef0123456789"
+MACHINE = {"category": "cnc_machine", "manufacturer": "Haas", "model": "ST-20"}
+
+SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def fake_embed(texts, input_type="passage"):
+    """Deterministic 384-dim unit vectors derived from the text hash."""
+    vectors = []
+    for text in texts:
+        digest = hashlib.sha256(text.encode()).digest() * 12  # 384 bytes
+        vec = [(b - 127.5) / 127.5 for b in digest[:384]]
+        norm = sum(v * v for v in vec) ** 0.5
+        vectors.append([v / norm for v in vec])
+    return vectors
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
+def env(tmp_path, monkeypatch):
+    """Isolated settings + fresh singletons for one test."""
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
     monkeypatch.setenv("INTERNAL_API_KEY", TEST_KEY)
     monkeypatch.setenv("CHROMA_PERSIST_DIR", str(tmp_path / "chroma"))
+    monkeypatch.setenv("UPLOAD_DIR", str(uploads))
+    monkeypatch.setenv("BM25_CACHE_DIR", str(tmp_path / "bm25"))
     monkeypatch.setenv("MAX_REQUEST_BYTES", "4096")
+    monkeypatch.setenv("PRELOAD_MODELS", "false")
+    monkeypatch.setenv("AI_CALLBACK_URL", "")
 
     from app.core.config import get_settings
     from app.rag import vector_store
+    from app.rag.bm25_index import bm25_manager
+    from app.rag.embeddings import embedder
+    from app.services.ingestion import ingestion_service
+
+    get_settings.cache_clear()
+    vector_store.get_chroma_client.cache_clear()
+    bm25_manager._indexes.clear()
+    bm25_manager._stale.clear()
+    ingestion_service._jobs.clear()
+    monkeypatch.setattr(embedder, "embed", fake_embed)
+
+    yield {"uploads": uploads, "tmp": tmp_path}
 
     get_settings.cache_clear()
     vector_store.get_chroma_client.cache_clear()
 
+
+@pytest.fixture
+def client(env):
     from app.main import create_app
 
     with TestClient(create_app()) as test_client:
         yield test_client
-
-    get_settings.cache_clear()
-    vector_store.get_chroma_client.cache_clear()
 
 
 @pytest.fixture
@@ -36,4 +74,12 @@ def auth():
     return {"X-Internal-API-Key": TEST_KEY}
 
 
-MACHINE = {"category": "cnc_machine", "manufacturer": "Haas", "model": "ST-20"}
+@pytest.fixture(scope="session")
+def sample_pdfs(tmp_path_factory):
+    """The synthetic manuals produced by scripts/make_sample_manuals.py."""
+    out = tmp_path_factory.mktemp("samples")
+    sys.path.insert(0, str(SCRIPTS_DIR))
+    import make_sample_manuals
+
+    make_sample_manuals.main(str(out))
+    return {p.name: p for p in out.iterdir()}

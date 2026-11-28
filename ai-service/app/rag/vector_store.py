@@ -4,16 +4,23 @@ ChromaDB runs *embedded* inside the FastAPI process (PersistentClient) and store
 its data on disk in CHROMA_PERSIST_DIR. Only one process may open the store, so
 the service must run with a single Uvicorn worker.
 
-Embeddings are always produced by our own BGE model (Phase 6) and passed in
-explicitly; ChromaDB's built-in default embedding function is never used.
+Embeddings are always produced by our own BGE model and passed in explicitly;
+ChromaDB's built-in default embedding function is never used.
+
+Chunk ids are deterministic: "<document_id>:<chunk_index>".
 """
 
+import threading
 from functools import lru_cache
 
 import chromadb
 from chromadb.config import Settings as ChromaSettings
 
 from app.core.config import get_settings
+
+# Serialise writes from the ingestion worker and request threads.
+write_lock = threading.Lock()
+_GET_PAGE = 2000
 
 
 @lru_cache
@@ -34,3 +41,60 @@ def get_collection(name: str | None = None):
         embedding_function=None,
         metadata={"hnsw:space": "cosine"},
     )
+
+
+def chunk_id(document_id: str, index: int) -> str:
+    return f"{document_id}:{index}"
+
+
+def upsert_chunks(
+    ids: list[str],
+    texts: list[str],
+    embeddings: list[list[float]],
+    metadatas: list[dict],
+) -> None:
+    collection = get_collection()
+    with write_lock:
+        for start in range(0, len(ids), 500):
+            end = start + 500
+            collection.upsert(
+                ids=ids[start:end],
+                documents=texts[start:end],
+                embeddings=embeddings[start:end],
+                metadatas=metadatas[start:end],
+            )
+
+
+def delete_document_chunks(document_id: str, user_id: str) -> int:
+    """Delete every chunk of a document (scoped to its owner). Returns the number removed."""
+    collection = get_collection()
+    where = {"$and": [{"document_id": document_id}, {"user_id": user_id}]}
+    with write_lock:
+        existing = collection.get(where=where, include=[])
+        if existing["ids"]:
+            collection.delete(ids=existing["ids"])
+    return len(existing["ids"])
+
+
+def count_chunks(where: dict | None = None) -> int:
+    collection = get_collection()
+    if not where:
+        return collection.count()
+    return len(collection.get(where=where, include=[])["ids"])
+
+
+def get_chunks(where: dict, include_text: bool = True) -> dict:
+    """All chunks matching `where` (paged internally). Returns ids, documents, metadatas."""
+    collection = get_collection()
+    include = ["documents", "metadatas"] if include_text else ["metadatas"]
+    result = {"ids": [], "documents": [], "metadatas": []}
+    offset = 0
+    while True:
+        page = collection.get(where=where, include=include, limit=_GET_PAGE, offset=offset)
+        result["ids"].extend(page["ids"])
+        result["metadatas"].extend(page["metadatas"] or [])
+        if include_text:
+            result["documents"].extend(page["documents"] or [])
+        if len(page["ids"]) < _GET_PAGE:
+            return result
+        offset += _GET_PAGE

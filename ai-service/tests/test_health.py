@@ -6,7 +6,8 @@ def test_health_reports_components(client):
     assert body["status"] == "ok"
     assert body["components"]["chromadb"]["status"] == "ok"
     assert body["components"]["chromadb"]["chunks"] == 0
-    assert body["components"]["bm25_index"]["status"] == "not_built"
+    assert body["components"]["bm25_index"]["status"] == "ready"
+    assert body["components"]["embedding_model"]["status"] == "not_loaded"  # preload off in tests
     # Health never exposes secrets, only whether they are configured.
     assert "gemini_api_key" not in response.text.lower()
 

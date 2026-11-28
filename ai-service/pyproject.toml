@@ -17,3 +17,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "f
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Long prose strings are sample-manual content, not code.
+"scripts/make_sample_manuals.py" = ["E501"]
