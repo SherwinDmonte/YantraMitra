@@ -1,0 +1,30 @@
+/* Phase 1 placeholder styles. Tailwind CSS is introduced in Phase 3. */
+:root {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: #e5e7eb;
+  background-color: #111827;
+}
+
+body {
+  margin: 0;
+}
+
+.placeholder {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.placeholder h1 {
+  margin: 0;
+  color: #f59e0b;
+}
