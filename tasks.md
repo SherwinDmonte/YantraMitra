@@ -32,17 +32,17 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 1: complete and pushed, awaiting owner approval (then merge into `main`) |
-| **Last completed task** | 1.6.1: Pushed to GitHub |
-| **Next task** | After approval: merge `feature/phase-1-foundation` → `main`, then Phase 2 task 2.1.1 |
+| **Current phase** | Phase 2: complete and pushed, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 2.5.3: Phase 2 verified, committed and pushed |
+| **Next task** | After approval: merge `feature/phase-2-backend-core` → `main`, then Phase 3 task 3.1.1 |
 | **Last updated** | 2026-11-28 |
 
 ### Phase Overview
 
 | # | Phase | Status |
 | - | ----- | ------ |
-| 1 | Project Foundation, Local Environment & Version Control | ✅ Completed (awaiting approval to merge) |
-| 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ⬜ Pending |
+| 1 | Project Foundation, Local Environment & Version Control | ✅ Completed & approved (merged into `main`) |
+| 2 | Backend Core: Express, MongoDB, Data Models & Authentication | ✅ Completed (awaiting approval to merge) |
 | 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ⬜ Pending |
 | 4 | Machine Management & Dashboard | ⬜ Pending |
 | 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ⬜ Pending |
@@ -136,14 +136,14 @@ Everything the project owner must do personally. Each item is also flagged insid
 | M2 | Ensure ~4 GB free disk space for the Python dependencies (PyTorch CPU build) and the BGE models. *No Docker or WSL 2 needed.* | Phase 1 | ✅ (178 GB free) |
 | M3 | Create a GitHub account (if not present) and an empty repository named `YantraMitra` | Phase 1 | ✅ |
 | M4 | Configure Git identity (`git config user.name` / `user.email`) and GitHub authentication (HTTPS token or SSH key) | Phase 1 | ✅ |
-| M5 | Create a MongoDB Atlas free (M0) cluster, a database user, a network access rule, and copy the connection string into `server/.env` | Phase 2 | ⬜ |
-| M6 | Choose a strong `JWT_SECRET` and place it in `server/.env` | Phase 2 | ⬜ |
+| M5 | Create a MongoDB Atlas free (M0) cluster, a database user, a network access rule, and copy the connection string into `server/.env` | Phase 2 | ✅ |
+| M6 | Choose a strong `JWT_SECRET` and place it in `server/.env` | Phase 2 | ✅ |
 | M7 | Generate a shared `INTERNAL_API_KEY` and place it in both `server/.env` and `ai-service/.env` | Phase 5 | ⬜ |
 | M8 | Create a Google AI Studio account and a Gemini API key, placed in `ai-service/.env` | Phase 5 / 9 | ⬜ |
 | M9 | Allow the first-time download of the BGE embedding (~130 MB) and reranker (~1.1 GB) models from Hugging Face | Phase 6 / 7 | ⬜ |
 | M10 | Create a Tavily account and an API key (free tier), placed in `ai-service/.env` | Phase 8 | ⬜ |
 | M11 | Provide 2–5 sample PDF manuals you are legally allowed to use, for testing and demonstration | Phase 6 | ⬜ |
-| M12 | Install Postman (optional but recommended) | Phase 2 | ⬜ |
+| M12 | Install Postman (optional but recommended) | Phase 2 | ⬜ Optional: import `docs/postman/YantraMitra.postman_collection.json` |
 | M13 | Review and approve the screenshots and README before the final push | Phase 13 | ⬜ |
 
 ---
@@ -198,38 +198,38 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** A secure Express API connected to MongoDB Atlas, with all data models defined and JWT authentication working.
 
 #### 2.1 Server Setup
-- ⬜ **2.1.1** Express app with JSON parsing, CORS (restricted to `localhost:5173`), Helmet, and request logging (Morgan)
-- ⬜ **2.1.2** Centralised configuration loader with env validation (fails fast on missing variables)
-- ⬜ **2.1.3** Global error handler, `404` handler, async-error wrapper, and a standard response format
-- ⬜ **2.1.4** Rate limiting on auth routes (`express-rate-limit`)
+- ✅ **2.1.1** Express app with JSON parsing, CORS (restricted to `localhost:5173`), Helmet, and request logging (Morgan)
+- ✅ **2.1.2** Centralised configuration loader with env validation (fails fast on missing variables)
+- ✅ **2.1.3** Global error handler, `404` handler, async-error wrapper, and a standard response format
+- ✅ **2.1.4** Rate limiting on auth routes (`express-rate-limit`)
 
 #### 2.2 MongoDB Connection
-- ⬜ **2.2.1** Mongoose connection with retry logic and graceful shutdown 👤 (M5)
-- ⬜ **2.2.2** Verify the Atlas connection from the local machine
+- ✅ **2.2.1** Mongoose connection with retry logic and graceful shutdown 👤 (M5): *retry with exponential back-off, graceful shutdown*
+- ✅ **2.2.2** Verify the Atlas connection from the local machine: *connected to Atlas database `yantramitra_db`*
 
 #### 2.3 Mongoose Schemas (validation, indexes, timestamps)
-- ⬜ **2.3.1** `User`: name, email (unique), passwordHash, role, organisation, preferences
-- ⬜ **2.3.2** `Machine`: owner ref, category (enum + "other"), manufacturer, model, serialNumber, ageYears, operatingConditions
-- ⬜ **2.3.3** `Document`: owner ref, optional machine ref, title, originalName, storagePath, mimeType, size, checksum (SHA-256, for de-duplication), docType, manufacturer, model, category, revision, sourceType (upload/web), sourceUrl, status (queued/processing/indexed/failed), chunkCount, error, indexedAt
-- ⬜ **2.3.4** `TroubleshootingSession`: owner ref, machine ref, machine snapshot, errorCode, problemDescription, symptoms[], status, report ref
-- ⬜ **2.3.5** `TroubleshootingReport`: session ref, owner ref, structured sections (11 required sections), sources[], confidence, evidenceQuality, model metadata
-- ⬜ **2.3.6** `ChatMessage`: session ref, role (user/assistant), content, citations[], retrieval metadata
-- ⬜ **2.3.7** `Feedback`: owner ref, session/report/message ref, type (helpful / not_helpful / incorrect_diagnosis / missing_documentation / incorrect_source), comment
-- ⬜ **2.3.8** Indexes for common queries (owner + createdAt, errorCode, document status, checksum)
+- ✅ **2.3.1** `User`: name, email (unique), passwordHash, role, organisation, preferences
+- ✅ **2.3.2** `Machine`: owner ref, category (enum + "other"), manufacturer, model, serialNumber, ageYears, operatingConditions
+- ✅ **2.3.3** `Document`: owner ref, optional machine ref, title, originalName, storagePath, mimeType, size, checksum (SHA-256, for de-duplication), docType, manufacturer, model, category, revision, sourceType (upload/web), sourceUrl, status (queued/processing/indexed/failed), chunkCount, error, indexedAt
+- ✅ **2.3.4** `TroubleshootingSession`: owner ref, machine ref, machine snapshot, errorCode, problemDescription, symptoms[], status, report ref
+- ✅ **2.3.5** `TroubleshootingReport`: session ref, owner ref, structured sections (11 required sections), sources[], confidence, evidenceQuality, model metadata
+- ✅ **2.3.6** `ChatMessage`: session ref, role (user/assistant), content, citations[], retrieval metadata
+- ✅ **2.3.7** `Feedback`: owner ref, session/report/message ref, type (helpful / not_helpful / incorrect_diagnosis / missing_documentation / incorrect_source), comment
+- ✅ **2.3.8** Indexes for common queries (owner + createdAt, errorCode, document status, checksum): *all indexes created and verified on Atlas*
 
 #### 2.4 Authentication
-- ⬜ **2.4.1** Password hashing with bcrypt
-- ⬜ **2.4.2** `POST /api/auth/register` with input validation (express-validator or Zod)
-- ⬜ **2.4.3** `POST /api/auth/login` that issues a JWT 👤 (M6)
-- ⬜ **2.4.4** `GET /api/auth/me`
-- ⬜ **2.4.5** `protect` middleware (JWT verification) and resource-ownership checks
-- ⬜ **2.4.6** `PUT /api/auth/me` (profile update) and `PUT /api/auth/password` (change password)
-- ⬜ **2.4.7** Logout strategy documented (client-side token removal; token expiry)
+- ✅ **2.4.1** Password hashing with bcrypt
+- ✅ **2.4.2** `POST /api/auth/register` with input validation (express-validator or Zod): *Zod validation*
+- ✅ **2.4.3** `POST /api/auth/login` that issues a JWT 👤 (M6)
+- ✅ **2.4.4** `GET /api/auth/me`
+- ✅ **2.4.5** `protect` middleware (JWT verification) and resource-ownership checks
+- ✅ **2.4.6** `PUT /api/auth/me` (profile update) and `PUT /api/auth/password` (change password)
+- ✅ **2.4.7** Logout strategy documented (client-side token removal; token expiry)
 
 #### 2.5 Verification
-- ⬜ **2.5.1** Create the Postman collection for the auth endpoints (saved to `docs/postman/`) 👤 (M12)
-- ⬜ **2.5.2** Manual test: register → login → me → invalid token → expired token
-- ⬜ **2.5.3** Commit, push, update `tasks.md`, post the Phase 2 completion report
+- ✅ **2.5.1** Create the Postman collection for the auth endpoints (saved to `docs/postman/`) 👤 (M12): *`docs/postman/YantraMitra.postman_collection.json` + automated `npm run verify:auth`*
+- ✅ **2.5.2** Manual test: register → login → me → invalid token → expired token: *`npm run verify:auth`: 22/22 checks passed against Atlas (incl. invalid, expired, forged and revoked tokens)*
+- ✅ **2.5.3** Commit, push, update `tasks.md`, post the Phase 2 completion report: *pushed to `feature/phase-2-backend-core`*
 
 ---
 
@@ -654,3 +654,5 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-28 | Replaced Qdrant with embedded ChromaDB; BM25 moved to the separate `rank_bm25` library; RRF + BGE reranker retained; Docker/WSL 2 removed from prerequisites; added dependency, environment-variable, and retrieval-pipeline sections (2.4–2.6); updated Phases 1, 5, 6, 7, 8, 12, 13, decisions, and risks |
 | 2026-11-28 | Plan approved. Phase 1 implemented: Git repo, monorepo scaffold (Vite 8 + React 19 client, Express 5 server, FastAPI AI service with embedded ChromaDB 1.5.9 + rank-bm25 0.2.2), lint/format tooling, smoke tests, dev launcher. Push pending GitHub repo URL. Fixed `.gitignore` `models/` rule that would have hidden `server/src/models/` |
 | 2026-11-28 | GitHub remote added; `main` and `feature/phase-1-foundation` pushed. Phase 1 complete, awaiting approval |
+| 2026-11-28 | Phase 1 approved and merged into `main`. Phase 2 started: env validation (Zod), MongoDB connection, 7 Mongoose models, JWT auth endpoints, error handling, rate limiting, Postman collection, verify script. Replaced `nodemon` (audit warning) with built-in `node --watch`. Added `MONGODB_DB_NAME`, `BCRYPT_SALT_ROUNDS` env vars. Chose Zod for request validation (D6) |
+| 2026-11-28 | Atlas connection verified; all 7 collections' indexes created; auth verification 22/22 passed; real server start + CORS checked. Phase 2 complete, awaiting approval |
