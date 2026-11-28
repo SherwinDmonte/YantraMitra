@@ -24,6 +24,7 @@ export const PATHS = {
   history: '/history',
   reportDetails: (id = ':reportId') => `/reports/${id}`,
   machines: '/machines',
+  machineDetails: (id = ':machineId') => `/machines/${id}`,
   knowledgeBase: '/knowledge-base',
   documents: '/documents',
   profile: '/profile',
