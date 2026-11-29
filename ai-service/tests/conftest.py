@@ -41,6 +41,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("MAX_REQUEST_BYTES", "4096")
     monkeypatch.setenv("PRELOAD_MODELS", "false")
     monkeypatch.setenv("AI_CALLBACK_URL", "")
+    # Fake embeddings have ~0 similarity to everything; the floor is tested explicitly.
+    monkeypatch.setenv("MIN_DENSE_SIMILARITY", "-1")
 
     from app.core.config import get_settings
     from app.rag import vector_store
