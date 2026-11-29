@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 8: complete on `feature/phase-8-web-rag`, awaiting owner approval (then merge into `main`) |
-| **Last completed task** | 8.6.4: Phase 8 verified and committed |
-| **Next task** | After approval: merge `feature/phase-8-web-rag` → `main`, then Phase 9 task 9.1.1 |
+| **Current phase** | Phase 8: approved and merged into `main`; Phase 9 not started (waiting for the owner's go-ahead) |
+| **Last completed task** | Phase 8 merged into `main` and pushed |
+| **Next task** | When the owner says to start: Phase 9 task 9.1.1 |
 | **Last updated** | 2026-11-29 |
 
 ### Phase Overview
@@ -48,7 +48,7 @@
 | 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ✅ Completed & approved (merged into `main`) |
 | 6 | Knowledge Base: Document Ingestion & Management | ✅ Completed & approved (merged into `main`) |
 | 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ✅ Completed & approved (merged into `main`) |
-| 8 | Live Web RAG (Tavily Discovery & Extraction) | ✅ Completed (awaiting approval to merge) |
+| 8 | Live Web RAG (Tavily Discovery & Extraction) | ✅ Completed & approved (merged into `main`) |
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ⬜ Pending |
 | 10 | Conversational Troubleshooting (Chat) & History | ⬜ Pending |
 | 11 | Reports, PDF Export, Feedback, Profile & Settings | ⬜ Pending |
@@ -631,11 +631,11 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D16 | Evidence thresholds | A chunk is dropped if its dense similarity is < `MIN_DENSE_SIMILARITY` (0.6, unless it contains the requested code) or its reranker score is < `RELEVANCE_THRESHOLD` (0.05); if the best remaining chunk is < `MIN_TOP_SCORE` (0.15) the answer is "insufficient evidence". Calibrated on 22 real + 8 off-topic queries | ✅ Approved (2026-11-29) |
 | D17 | Tokeniser plural folding | Plain words lose a plural `-s` / `-ies` (`valves` → `valve`); identifiers with digits are never changed. Not a full stemmer, no new dependency | ✅ Approved (2026-11-29) |
 | D18 | Rerank candidates | `RERANK_TOP_N` 20 → 10: same quality on the evaluation set, ~2x faster on CPU. ONNX/quantised reranking (would need `onnxruntime`) is noted as a possible later speed-up | ✅ Approved (2026-11-29) |
-| D19 | Web fetching | Tavily only *discovers* URLs; pages are downloaded by our own fetcher so `robots.txt` (every redirect hop) and access restrictions are enforced. Unreadable/forbidden `robots.txt` = do not fetch (RFC 9309). Generic UA `YantraMitraBot/0.1`, no cookies | 🔄 Proposed in Phase 8, awaiting approval |
-| D20 | Web cache lifetimes | Search results 7 days, extracted documents 30 days, rejections 24 h, temporary failures (timeouts, 5xx, network) not cached; all under `storage/web_cache/` (git-ignored) | 🔄 Proposed in Phase 8, awaiting approval |
-| D21 | Tavily credit protection | Basic search only (1 credit), ≤3 queries per request, `WEB_DAILY_SEARCH_LIMIT` = 30/day, excluded domains (video/social/`tavily.com`); tests can never call the real API | 🔄 Proposed in Phase 8, awaiting approval |
-| D22 | Web trust & fetch priority | Trust weights official 1.0 / known technical 0.85 / third-party 0.7 / forum 0.5 multiply web scores; the 6 downloads per request go to pages naming the model first, then by trust, PDF, search score | 🔄 Proposed in Phase 8, awaiting approval |
-| D23 | Persisting web manuals (8.5.3) | Deferred to Phase 11, where the owner-approval UI exists; until then web evidence is used per request only | 🔄 Proposed in Phase 8, awaiting approval |
+| D19 | Web fetching | Tavily only *discovers* URLs; pages are downloaded by our own fetcher so `robots.txt` (every redirect hop) and access restrictions are enforced. Unreadable/forbidden `robots.txt` = do not fetch (RFC 9309). Generic UA `YantraMitraBot/0.1`, no cookies | ✅ Approved (2026-11-29) |
+| D20 | Web cache lifetimes | Search results 7 days, extracted documents 30 days, rejections 24 h, temporary failures (timeouts, 5xx, network) not cached; all under `storage/web_cache/` (git-ignored) | ✅ Approved (2026-11-29) |
+| D21 | Tavily credit protection | Basic search only (1 credit), ≤3 queries per request, `WEB_DAILY_SEARCH_LIMIT` = 30/day, excluded domains (video/social/`tavily.com`); tests can never call the real API | ✅ Approved (2026-11-29) |
+| D22 | Web trust & fetch priority | Trust weights official 1.0 / known technical 0.85 / third-party 0.7 / forum 0.5 multiply web scores; the 6 downloads per request go to pages naming the model first, then by trust, PDF, search score | ✅ Approved (2026-11-29) |
+| D23 | Persisting web manuals (8.5.3) | Deferred to Phase 11, where the owner-approval UI exists; until then web evidence is used per request only | ✅ Approved (2026-11-29) |
 
 ---
 
@@ -676,3 +676,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-29 | Phase 6 approved and merged into `main`. Phase 7 complete: rule-based query understanding, error-code keys ignoring separators and leading zeros, shared Chroma/BM25 filters, filtered BM25 scoring, RRF, exact-match boost, compatibility factor, cross-encoder reranking with fallback, three-level evidence thresholds, `/internal/retrieve/kb` + `/hybrid` + `/rerank`, debug output, evaluation script. Found and fixed: machine names in the query pulled in title pages; missing plural handling in BM25. Verified: pytest 120/120; eval Hit@1 86% / Hit@3 100% / MRR 0.92 with reranking; 7 of 8 off-topic queries flagged insufficient |
 | 2026-11-29 | Phase 7 and decisions D14–D18 approved; Phase 7 merged into `main`. Phase 8 on hold until the owner starts it |
 | 2026-11-29 | Phase 8 complete: Tavily discovery with credit protection, polite robots-respecting fetcher, Trafilatura/PyMuPDF extraction, source trust classification, model verification (incl. sibling-model rejection), in-memory web scoring fused into hybrid retrieval, caching and de-duplication, `/internal/search/web` and `includeWeb`. Found and fixed: a test could reach the real Tavily key (3 credits spent; now impossible), junk domains wasting the fetch budget, PDFs served as generic binaries, failures cached too long. Verified: pytest 156/156, live checks on 4 machines; 13 credits used in total |
+| 2026-11-29 | Phase 8 and decisions D19–D23 approved; Phase 8 merged into `main`. Phase 9 on hold until the owner starts it |
