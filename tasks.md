@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 7: approved and merged into `main`; Phase 8 not started (waiting for the owner's go-ahead) |
-| **Last completed task** | Phase 7 merged into `main` (push to GitHub pending the owner's sign-in) |
-| **Next task** | When the owner says to start: Phase 8 task 8.1.1 (needs a Tavily API key, M10) |
+| **Current phase** | Phase 8: complete on `feature/phase-8-web-rag`, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 8.6.4: Phase 8 verified and committed |
+| **Next task** | After approval: merge `feature/phase-8-web-rag` → `main`, then Phase 9 task 9.1.1 |
 | **Last updated** | 2026-11-29 |
 
 ### Phase Overview
@@ -48,7 +48,7 @@
 | 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ✅ Completed & approved (merged into `main`) |
 | 6 | Knowledge Base: Document Ingestion & Management | ✅ Completed & approved (merged into `main`) |
 | 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ✅ Completed & approved (merged into `main`) |
-| 8 | Live Web RAG (Tavily Discovery & Extraction) | ⬜ Pending |
+| 8 | Live Web RAG (Tavily Discovery & Extraction) | ✅ Completed (awaiting approval to merge) |
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ⬜ Pending |
 | 10 | Conversational Troubleshooting (Chat) & History | ⬜ Pending |
 | 11 | Reports, PDF Export, Feedback, Profile & Settings | ⬜ Pending |
@@ -141,7 +141,7 @@ Everything the project owner must do personally. Each item is also flagged insid
 | M7 | Generate a shared `INTERNAL_API_KEY` and place it in both `server/.env` and `ai-service/.env` | Phase 5 | ✅ (identical in both .env files, verified) |
 | M8 | Create a Google AI Studio account and a Gemini API key, placed in `ai-service/.env` | Phase 5 / 9 | ✅ (key verified against the Gemini API) |
 | M9 | Allow the first-time download of the BGE embedding (~130 MB) and reranker (~1.1 GB) models from Hugging Face | Phase 6 / 7 | ✅ Both models downloaded (reranker in Phase 7, ~7 min first load) |
-| M10 | Create a Tavily account and an API key (free tier), placed in `ai-service/.env` | Phase 8 | ⬜ |
+| M10 | Create a Tavily account and an API key (free tier), placed in `ai-service/.env` | Phase 8 | ✅ Free "Researcher" plan (1,000 credits/month, no card); key verified |
 | M11 | Provide 2–5 sample PDF manuals you are legally allowed to use, for testing and demonstration | Phase 6 | ⬜ Optional: fictional sample manuals were generated instead (`docs/sample-manuals`); real manuals you may use are still welcome |
 | M12 | Install Postman (optional but recommended) | Phase 2 | ⬜ Optional: import `docs/postman/YantraMitra.postman_collection.json` |
 | M13 | Review and approve the screenshots and README before the final push | Phase 13 | ⬜ |
@@ -427,36 +427,36 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** Discover, verify, and extract trustworthy public documentation from the web, with full provenance.
 
 #### 8.1 Search
-- ⬜ **8.1.1** Tavily client with API-key config and usage-safe defaults 👤 (M10)
-- ⬜ **8.1.2** Targeted query generation (e.g. `"<manufacturer> <model> error <code>"`, `"<model> manual filetype:pdf"`, `"<manufacturer> <model> troubleshooting"`)
-- ⬜ **8.1.3** Query budget per request (limits free-tier credit usage)
+- ✅ **8.1.1** Tavily client with API-key config and usage-safe defaults 👤 (M10): *basic depth (1 credit), no raw content/answer/images, excluded social/video domains*
+- ✅ **8.1.2** Targeted query generation (e.g. `"<manufacturer> <model> error <code>"`, `"<model> manual filetype:pdf"`, `"<manufacturer> <model> troubleshooting"`): *code query first, plus a normalised-code variant when it differs*
+- ✅ **8.1.3** Query budget per request (limits free-tier credit usage): *`maxQueries` (≤3 default) + `WEB_DAILY_SEARCH_LIMIT` (30/day) + 7-day search cache (D21)*
 
 #### 8.2 Source Trust & Compliance
-- ⬜ **8.2.1** Source classification: official manufacturer domain / known technical source / third-party / forum
-- ⬜ **8.2.2** Configurable manufacturer → official-domain map plus a trust-scoring function
-- ⬜ **8.2.3** `robots.txt` check before fetching; respect paywalls, logins, and access restrictions (no bypassing)
-- ⬜ **8.2.4** Polite fetching: identifying User-Agent (generic, no personal data), timeouts, size limits, rate limiting
+- ✅ **8.2.1** Source classification: official manufacturer domain / known technical source / third-party / forum
+- ✅ **8.2.2** Configurable manufacturer → official-domain map plus a trust-scoring function: *`app/web/official_domains.json` (29 makers), override via `WEB_OFFICIAL_DOMAINS_FILE`; trust 1.0 / 0.85 / 0.7 / 0.5 (D22)*
+- ✅ **8.2.3** `robots.txt` check before fetching; respect paywalls, logins, and access restrictions (no bypassing): *checked on every redirect hop; 401/402/403/407/451 and login/paywall redirects rejected (D19)*
+- ✅ **8.2.4** Polite fetching: identifying User-Agent (generic, no personal data), timeouts, size limits, rate limiting: *`YantraMitraBot/0.1`, 20 s timeout, 3 MB HTML / 25 MB PDF streamed limits, 1 s per-site delay, no cookies*
 
 #### 8.3 Extraction
-- ⬜ **8.3.1** HTML extraction with Trafilatura (BeautifulSoup fallback)
-- ⬜ **8.3.2** Public PDF download and extraction with PyMuPDF (reuses the Phase 6 pipeline)
-- ⬜ **8.3.3** Capture provenance: URL, title, publisher/domain, document date, retrieval timestamp, source classification
+- ✅ **8.3.1** HTML extraction with Trafilatura (BeautifulSoup fallback): *Markdown output keeps headings for section labels*
+- ✅ **8.3.2** Public PDF download and extraction with PyMuPDF (reuses the Phase 6 pipeline): *also recognises PDFs served as generic binaries (`%PDF-` signature)*
+- ✅ **8.3.3** Capture provenance: URL, title, publisher/domain, document date, retrieval timestamp, source classification
 
 #### 8.4 Relevance & Compatibility
-- ⬜ **8.4.1** Model-compatibility verification: does the page/document actually reference the target manufacturer + model (+ error code)?
-- ⬜ **8.4.2** Reject content for similar but different models
-- ⬜ **8.4.3** Chunk, embed, and BM25-score web content in memory (temporary, not written to ChromaDB), then merge it into the hybrid pipeline (RRF + rerank together with KB results)
+- ✅ **8.4.1** Model-compatibility verification: does the page/document actually reference the target manufacturer + model (+ error code)?
+- ✅ **8.4.2** Reject content for similar but different models: *sibling models in title/URL rejected; ranges covering the model accepted (GA90–GA315 ⊃ GA250)*
+- ✅ **8.4.3** Chunk, embed, and BM25-score web content in memory (temporary, not written to ChromaDB), then merge it into the hybrid pipeline (RRF + rerank together with KB results): *web scores × source trust; KB still answers if the web is unavailable (`stats.webStatus`)*
 
 #### 8.5 Caching & De-duplication
-- ⬜ **8.5.1** Cache search results and extracted content in `WEB_CACHE_DIR` (keyed by query/URL, with TTL)
-- ⬜ **8.5.2** URL + content-hash de-duplication so the same document is never downloaded twice
-- ⬜ **8.5.3** Optional: persist verified, publicly accessible manuals into ChromaDB + BM25 (`source_type = web`), with owner approval in the UI
+- ✅ **8.5.1** Cache search results and extracted content in `WEB_CACHE_DIR` (keyed by query/URL, with TTL): *searches 7 days, content 30 days, rejections 24 h, temporary failures not cached (D20)*
+- ✅ **8.5.2** URL + content-hash de-duplication so the same document is never downloaded twice
+- ⏭ **8.5.3** Optional: persist verified, publicly accessible manuals into ChromaDB + BM25 (`source_type = web`), with owner approval in the UI: *deferred to Phase 11, where the approval UI is built (D23)*
 
 #### 8.6 Verification
-- ⬜ **8.6.1** Implement and test `/internal/search/web`
-- ⬜ **8.6.2** Test with real machine/error-code examples; check that official sources rank first
-- ⬜ **8.6.3** Verify robots/restriction handling and cache hits
-- ⬜ **8.6.4** Commit, push, update `tasks.md`, post the Phase 8 completion report
+- ✅ **8.6.1** Implement and test `/internal/search/web`: *pytest 156/156 (36 new web tests, fake Tavily + fake HTTP, no credits)*
+- ✅ **8.6.2** Test with real machine/error-code examples; check that official sources rank first: *ABB IRB 14000 → official manual pp. 37/40/41; Siemens 828D alarm 207016 → official PDF (0.99); Bosch CytroPac → official + third-party PDFs*
+- ✅ **8.6.3** Verify robots/restriction handling and cache hits: *live: 4 robots-blocked and 1 restricted source rejected; repeat run used 0 credits*
+- ✅ **8.6.4** Commit, push, update `tasks.md`, post the Phase 8 completion report
 
 ---
 
@@ -631,6 +631,11 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D16 | Evidence thresholds | A chunk is dropped if its dense similarity is < `MIN_DENSE_SIMILARITY` (0.6, unless it contains the requested code) or its reranker score is < `RELEVANCE_THRESHOLD` (0.05); if the best remaining chunk is < `MIN_TOP_SCORE` (0.15) the answer is "insufficient evidence". Calibrated on 22 real + 8 off-topic queries | ✅ Approved (2026-11-29) |
 | D17 | Tokeniser plural folding | Plain words lose a plural `-s` / `-ies` (`valves` → `valve`); identifiers with digits are never changed. Not a full stemmer, no new dependency | ✅ Approved (2026-11-29) |
 | D18 | Rerank candidates | `RERANK_TOP_N` 20 → 10: same quality on the evaluation set, ~2x faster on CPU. ONNX/quantised reranking (would need `onnxruntime`) is noted as a possible later speed-up | ✅ Approved (2026-11-29) |
+| D19 | Web fetching | Tavily only *discovers* URLs; pages are downloaded by our own fetcher so `robots.txt` (every redirect hop) and access restrictions are enforced. Unreadable/forbidden `robots.txt` = do not fetch (RFC 9309). Generic UA `YantraMitraBot/0.1`, no cookies | 🔄 Proposed in Phase 8, awaiting approval |
+| D20 | Web cache lifetimes | Search results 7 days, extracted documents 30 days, rejections 24 h, temporary failures (timeouts, 5xx, network) not cached; all under `storage/web_cache/` (git-ignored) | 🔄 Proposed in Phase 8, awaiting approval |
+| D21 | Tavily credit protection | Basic search only (1 credit), ≤3 queries per request, `WEB_DAILY_SEARCH_LIMIT` = 30/day, excluded domains (video/social/`tavily.com`); tests can never call the real API | 🔄 Proposed in Phase 8, awaiting approval |
+| D22 | Web trust & fetch priority | Trust weights official 1.0 / known technical 0.85 / third-party 0.7 / forum 0.5 multiply web scores; the 6 downloads per request go to pages naming the model first, then by trust, PDF, search score | 🔄 Proposed in Phase 8, awaiting approval |
+| D23 | Persisting web manuals (8.5.3) | Deferred to Phase 11, where the owner-approval UI exists; until then web evidence is used per request only | 🔄 Proposed in Phase 8, awaiting approval |
 
 ---
 
@@ -644,6 +649,8 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | Reranker model size (~1.1 GB) | Disk use and first-run download | Documented in README; cache directory git-ignored |
 | Scanned PDFs without a text layer | No text extracted | Detect and flag; OCR listed as a future improvement |
 | Website restrictions and copyright | Some manuals cannot be fetched | Respect robots.txt/terms, link instead of storing, never bypass |
+| JavaScript-only support portals (e.g. Siemens SIOS pages) | No text without a browser; reported as `no_main_content` | Their downloadable PDFs are found and used instead; no headless browser (would be a new dependency) |
+| First web lookup is slow (10–100 s: several sites, large PDFs, 1 s per-site delay) | Slower first answer for a machine | Caching makes repeats fast; downloads run 3 in parallel; limits are configurable |
 | Embedded ChromaDB is single-process | Running several Uvicorn workers could corrupt or lock the store | Run the AI service with one worker; one shared client per process |
 | BM25 index lives in memory | Memory use grows with corpus size; startup rebuild takes time | Fine for a local/student-scale corpus; snapshot to `storage/bm25/`; per-user corpus filtering |
 | ChromaDB metadata limits (scalars only) | Lists such as error codes cannot be stored directly | Store as delimited strings; exact matching is handled by BM25 + the boost step |
@@ -668,3 +675,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-28 | Phase 5 approved and merged. Phase 6 complete: PDF extraction, structure-aware chunking, error-code tagging, BGE embeddings, ChromaDB storage, per-user BM25 index, ingestion worker with status callbacks, document upload/list/detail/delete/re-index/stats API, Knowledge Base + Document Management pages. Fixed: Axios sending FormData as JSON, table header escaping its scroll box on mobile, sample-manual header stripping on 2-page PDFs. Verified: pytest 81, verify:documents 34, browser 27, restart/outage recovery |
 | 2026-11-29 | Phase 6 approved and merged into `main`. Phase 7 complete: rule-based query understanding, error-code keys ignoring separators and leading zeros, shared Chroma/BM25 filters, filtered BM25 scoring, RRF, exact-match boost, compatibility factor, cross-encoder reranking with fallback, three-level evidence thresholds, `/internal/retrieve/kb` + `/hybrid` + `/rerank`, debug output, evaluation script. Found and fixed: machine names in the query pulled in title pages; missing plural handling in BM25. Verified: pytest 120/120; eval Hit@1 86% / Hit@3 100% / MRR 0.92 with reranking; 7 of 8 off-topic queries flagged insufficient |
 | 2026-11-29 | Phase 7 and decisions D14–D18 approved; Phase 7 merged into `main`. Phase 8 on hold until the owner starts it |
+| 2026-11-29 | Phase 8 complete: Tavily discovery with credit protection, polite robots-respecting fetcher, Trafilatura/PyMuPDF extraction, source trust classification, model verification (incl. sibling-model rejection), in-memory web scoring fused into hybrid retrieval, caching and de-duplication, `/internal/search/web` and `includeWeb`. Found and fixed: a test could reach the real Tavily key (3 credits spent; now impossible), junk domains wasting the fetch budget, PDFs served as generic binaries, failures cached too long. Verified: pytest 156/156, live checks on 4 machines; 13 credits used in total |
