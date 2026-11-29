@@ -15,6 +15,7 @@ stages can be compared on the evaluation set.
 
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
@@ -54,19 +55,37 @@ class Candidate:
         return self.scores.rrf_score or 0.0
 
 
-def _evidence(c: Candidate) -> EvidenceChunk:
-    m = c.metadata
-    source = SourceMetadata(
+def _date(value) -> datetime | None:
+    """Best-effort ISO date ('2021-05-01', '2021-05-01T10:00:00+00:00'); anything else -> None."""
+    if not value or not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def source_metadata(m: dict) -> SourceMetadata:
+    return SourceMetadata(
         origin=SourceOrigin.WEB if m.get("source_type") == "web" else SourceOrigin.KNOWLEDGE_BASE,
         title=(m.get("title") or "Untitled document")[:300],
         document_id=m.get("document_id"),
         url=m.get("source_url"),
+        publisher=m.get("publisher"),
         page_start=m.get("page_start"),
         page_end=m.get("page_end"),
         section=(m.get("section") or None) and m["section"][:300],
         revision=m.get("revision"),
         is_official=bool(m.get("is_official")),
+        source_class=m.get("source_class"),
+        document_date=_date(m.get("document_date")),
+        retrieved_at=_date(m.get("retrieved_at")),
     )
+
+
+def _evidence(c: Candidate) -> EvidenceChunk:
+    m = c.metadata
+    source = source_metadata(m)
     return EvidenceChunk(
         chunk_id=c.chunk_id,
         text=c.text,
@@ -81,6 +100,7 @@ def _debug_row(c: Candidate) -> dict:
     return {
         "chunkId": c.chunk_id,
         "title": m.get("title"),
+        "url": m.get("source_url"),
         "pages": [m.get("page_start"), m.get("page_end")],
         "section": m.get("section"),
         "scores": c.scores.model_dump(by_alias=True, exclude_none=True),
@@ -91,18 +111,28 @@ def _debug_row(c: Candidate) -> dict:
 
 def retrieve(
     query: str,
-    filter_: MetadataFilter,
+    filter_: MetadataFilter | None,
     *,
     machine: MachineContext | None = None,
     error_codes: list[str] | None = None,
     strategy: str = "hybrid_rerank",
     top_k: int | None = None,
     debug: bool = False,
+    web_documents: list | None = None,
+    include_kb: bool = True,
 ) -> RetrievalResponse:
+    """Rank evidence for a query.
+
+    `web_documents` (verified WebDocuments from app.web.discovery) are scored in
+    memory and fused with the knowledge-base lists; `include_kb=False` ranks web
+    evidence only (then `filter_` may be None).
+    """
     settings = get_settings()
     top_k = top_k or settings.final_top_k
     timings: dict[str, float] = {}
     started = time.perf_counter()
+    include_kb = include_kb and filter_ is not None
+    web_documents = web_documents or []
 
     def lap(name: str, since: float) -> float:
         now = time.perf_counter()
@@ -112,8 +142,10 @@ def retrieve(
     # 1. Query understanding ------------------------------------------------------
     t = time.perf_counter()
     codes = [c for c in (error_codes or []) if c.strip()]
-    known_makers = bm25_manager.known_values(filter_.user_id, "manufacturer")
-    known_models = bm25_manager.known_values(filter_.user_id, "model")
+    known_makers = (
+        bm25_manager.known_values(filter_.user_id, "manufacturer") if include_kb else set()
+    )
+    known_models = bm25_manager.known_values(filter_.user_id, "model") if include_kb else set()
     plan: QueryPlan = build_query(query, machine, codes, known_makers, known_models)
     target_maker = plan.entities.manufacturer
     target_model = plan.entities.model
@@ -127,21 +159,53 @@ def retrieve(
 
     ranked_lists: list[list[str]] = []
 
-    # 2. Dense retrieval ---------------------------------------------------------
+    def add_list(pairs: list[tuple[str, float]], kind: str) -> None:
+        for cid, (rank, score) in fusion.ranks(pairs).items():
+            if kind == "dense":
+                candidate(cid).scores.dense_rank = rank
+                candidate(cid).scores.dense_score = round(score, 4)
+            else:
+                candidate(cid).scores.bm25_rank = rank
+                candidate(cid).scores.bm25_score = round(score, 4)
+        ranked_lists.append([cid for cid, _ in pairs])
+
+    vector = None
     if strategy != "bm25":
         vector = embedder.embed([plan.search_text], "query")[0]
+
+    # 2. Dense retrieval ---------------------------------------------------------
+    if strategy != "bm25" and include_kb:
         dense = vector_store.query_similar(
             vector, filters.chroma_where(filter_), settings.dense_top_k
         )
-        for cid, (rank, score) in fusion.ranks(dense).items():
-            candidate(cid).scores.dense_rank = rank
-            candidate(cid).scores.dense_score = round(score, 4)
-        ranked_lists.append([cid for cid, _ in dense])
+        add_list(dense, "dense")
         stats.dense_candidates = len(dense)
         t = lap("dense_ms", t)
 
+    # 2b. Web evidence: scored in memory, fused as two more ranked lists -----------
+    web_store: dict[str, tuple[str, dict]] = {}
+    if web_documents:
+        from app.web import web_index
+
+        index = web_index.build(
+            web_documents,
+            plan.search_text,
+            vector,
+            plan.error_codes,
+            plan.entities.manufacturer or "",
+            plan.entities.model or "",
+            top_k=max(settings.dense_top_k, settings.bm25_top_k),
+        )
+        web_store = index.store
+        if strategy != "bm25":
+            add_list(index.dense, "dense")
+        if strategy != "dense":
+            add_list(index.bm25, "bm25")
+        stats.web_candidates = len({cid for cid, _ in index.dense} | {cid for cid, _ in index.bm25})
+        t = lap("web_ms", t)
+
     # 3. Keyword retrieval -------------------------------------------------------
-    if strategy != "dense":
+    if strategy != "dense" and include_kb:
         bm25 = bm25_manager.search(
             filter_.user_id,
             plan.search_text,
@@ -149,10 +213,7 @@ def retrieve(
             where=filters.predicate(filter_),
             error_codes=plan.error_codes,
         )
-        for cid, (rank, score) in fusion.ranks(bm25).items():
-            candidate(cid).scores.bm25_rank = rank
-            candidate(cid).scores.bm25_score = round(score, 4)
-        ranked_lists.append([cid for cid, _ in bm25])
+        add_list(bm25, "bm25")
         stats.bm25_candidates = len(bm25)
         t = lap("bm25_ms", t)
 
@@ -162,7 +223,8 @@ def retrieve(
     stats.fused_candidates = len(candidates)
 
     # 5. Load text/metadata and apply boosts + compatibility ----------------------
-    stored = vector_store.get_by_ids(list(candidates))
+    stored = vector_store.get_by_ids([cid for cid in candidates if cid not in web_store])
+    stored.update(web_store)
     boost = 1.0 / (settings.rrf_k + 1)  # worth one extra first-place vote
     for cid, c in list(candidates.items()):
         if cid not in stored:  # deleted between search and fetch
@@ -173,8 +235,10 @@ def retrieve(
         ident_match = fusion.has_identifier(c.text, plan.entities.identifiers)
         c.scores.exact_match = c.code_match or ident_match
         c.scores.compatibility = fusion.compatibility(c.metadata, target_maker, target_model)
+        if c.metadata.get("source_type") == "web":
+            c.scores.trust = c.metadata.get("trust", 1.0)
         adjusted = c.fused + (boost if c.code_match else 0) + (boost / 2 if ident_match else 0)
-        c.scores.rrf_score = round(adjusted * c.scores.compatibility, 6)
+        c.scores.rrf_score = round(adjusted * c.scores.compatibility * (c.scores.trust or 1.0), 6)
     ordered = sorted(candidates.values(), key=lambda c: c.fused, reverse=True)
     t = lap("fusion_ms", t)
 
@@ -196,7 +260,8 @@ def retrieve(
             for c, p in zip(pool, probabilities, strict=True):
                 c.scores.rerank_score = round(p, 4)
                 bonus = settings.code_match_bonus if c.code_match else 0.0
-                c.scores.final_score = round(min(1.0, p * c.scores.compatibility + bonus), 4)
+                weight = c.scores.compatibility * (c.scores.trust or 1.0)
+                c.scores.final_score = round(min(1.0, p * weight + bonus), 4)
             for c in ordered[settings.rerank_top_n :]:
                 c.dropped = "below rerank cut-off"
             pool.sort(key=lambda c: c.scores.final_score, reverse=True)
@@ -238,7 +303,7 @@ def retrieve(
     if debug:
         debug_info = {
             "plan": plan.as_dict(),
-            "filters": filters.chroma_where(filter_),
+            "filters": filters.chroma_where(filter_) if include_kb else None,
             "timings": timings,
             "settings": {
                 "rrfK": settings.rrf_k,

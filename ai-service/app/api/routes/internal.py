@@ -34,6 +34,8 @@ from app.schemas.retrieval import (
 from app.schemas.web import WebSearchRequest, WebSearchResponse
 from app.services import gemini, retrieval
 from app.services.ingestion import ingestion_service
+from app.web import cache as web_cache
+from app.web import discovery
 
 _ERRORS = {
     401: {"model": ErrorResponse, "description": "Missing or invalid internal API key"},
@@ -156,17 +158,51 @@ def retrieve_kb(body: KnowledgeBaseRetrievalRequest) -> RetrievalResponse:
     summary="Full hybrid retrieval for a troubleshooting request",
 )
 def retrieve_hybrid(body: HybridRetrievalRequest) -> RetrievalResponse:
-    """Dense + BM25 + RRF + exact-match boost + compatibility + rerank + threshold."""
+    """Dense + BM25 + RRF + exact-match boost + compatibility + rerank + threshold.
+
+    With `includeWeb` (requires `machine`), verified live web documents are fused with
+    the knowledge base. If web search is unavailable the knowledge base is still used
+    and `stats.webStatus` says why.
+    """
+    web_docs, web_status, web_info = [], None, None
     if body.include_web:
-        raise NotImplementedYet("Live web evidence (includeWeb)", 8)
-    return retrieval.retrieve(
+        if body.machine is None:
+            raise ServiceError(422, "machine_required", "includeWeb needs the machine context")
+        web_docs, web_status, web_info = _discover_safely(
+            body.machine, body.error_code, body.query, max_queries=3, max_results=5
+        )
+    response = retrieval.retrieve(
         body.query,
         body.filters,
         machine=body.machine,
         error_codes=[body.error_code] if body.error_code else [],
         top_k=body.top_k,
         debug=body.debug,
+        web_documents=web_docs,
     )
+    response.stats.web_status = web_status
+    response.stats.web_documents = len(web_docs)
+    if body.debug and web_info is not None and response.debug is not None:
+        response.debug["web"] = web_info
+    return response
+
+
+def _discover_safely(machine, error_code, problem, max_queries, max_results):
+    """(documents, status, debug info) - never raises, so the knowledge base still answers."""
+    try:
+        found = discovery.discover(machine, error_code, problem, max_queries, max_results)
+    except ServiceError as exc:
+        status = "not_configured" if exc.code == "tavily_not_configured" else "unavailable"
+        return [], status, {"error": exc.code}
+    status = "budget_exhausted" if found.budget_exhausted and not found.documents else "ok"
+    info = {
+        "queries": found.queries,
+        "searchesMade": found.searches_made,
+        "searchesCached": found.searches_cached,
+        "accepted": [d.url for d in found.documents],
+        "rejected": found.rejected,
+    }
+    return found.documents, status, info
 
 
 @router.post("/rerank", tags=["retrieval"], response_model=RerankResponse)
@@ -191,9 +227,67 @@ def rerank(body: RerankRequest) -> RerankResponse:
 # ---------------------------------------------------------------- web (Phase 8)
 
 
-@router.post("/search/web", tags=["web"], response_model=WebSearchResponse)
-def search_web(_body: WebSearchRequest) -> WebSearchResponse:
-    raise NotImplementedYet("Live web search", 8)
+@router.post(
+    "/search/web",
+    tags=["web"],
+    response_model=WebSearchResponse,
+    response_model_exclude_none=True,
+    summary="Discover, verify and rank live web documentation for a machine",
+)
+def search_web(body: WebSearchRequest) -> WebSearchResponse:
+    """Tavily search (cached, budgeted) -> robots-respecting fetch -> extraction ->
+    model verification -> in-memory hybrid ranking. Nothing is stored in ChromaDB."""
+    settings = get_settings()
+    found = discovery.discover(
+        body.machine, body.error_code, body.problem, body.max_queries, body.max_results
+    )
+    query = (
+        " ".join(p for p in (body.error_code, body.problem) if p and p.strip())
+        or f"{body.machine.manufacturer} {body.machine.model} troubleshooting"
+    )
+    ranked = retrieval.retrieve(
+        query if len(query) >= 2 else "troubleshooting",
+        None,
+        machine=body.machine,
+        error_codes=[body.error_code] if body.error_code else [],
+        top_k=body.top_k,
+        debug=body.debug,
+        web_documents=found.documents,
+        include_kb=False,
+    )
+    sources = [
+        retrieval.source_metadata(
+            {
+                "source_type": "web",
+                "title": d.title,
+                "source_url": d.url,
+                "publisher": d.source.domain,
+                "source_class": d.source.category,
+                "is_official": d.source.is_official,
+                "document_date": d.extracted.document_date,
+                "retrieved_at": d.retrieved_at,
+            }
+        )
+        for d in found.documents
+    ]
+    debug = None
+    if body.debug:
+        debug = {**(ranked.debug or {}), "searchesCached": found.searches_cached}
+    return WebSearchResponse(
+        queries=found.queries,
+        chunks=ranked.chunks,
+        sources=sources,
+        rejected_sources=len(found.rejected),
+        rejected=found.rejected,
+        cached=found.searches_made == 0 and not found.budget_exhausted,
+        searches_made=found.searches_made,
+        searches_today=web_cache.searches_today(),
+        daily_search_limit=settings.web_daily_search_limit,
+        budget_exhausted=found.budget_exhausted,
+        insufficient_evidence=ranked.stats.insufficient_evidence,
+        latency_ms=found.latency_ms + ranked.stats.latency_ms,
+        debug=debug,
+    )
 
 
 # ---------------------------------------------------------------- generation (Phases 9-10)

@@ -1,5 +1,4 @@
 # YantraMitra AI service: runtime dependencies (Python 3.11)
-# Later phases add: tavily-python, trafilatura, beautifulsoup4.
 #
 # PyTorch: install the CPU-only build FIRST (much smaller than the default CUDA build):
 #   .venv\Scripts\python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
@@ -22,3 +21,8 @@ pymupdf==2.2
 langchain-text-splitters==1.2.0
 sentence-transformers==6.3.0
 torch==2.15.0
+
+# Live web RAG (Phase 8): Tavily search, HTML extraction (Trafilatura, BeautifulSoup fallback)
+tavily-python==0.8.5
+trafilatura==2.4.0
+beautifulsoup4==4.15.0

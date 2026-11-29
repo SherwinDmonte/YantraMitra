@@ -113,6 +113,8 @@ class SourceMetadata(ApiModel):
     section: str | None = Field(default=None, max_length=300)
     revision: str | None = Field(default=None, max_length=50)
     is_official: bool = False
+    # Web sources: official | known_technical | third_party | forum
+    source_class: str | None = None
     document_date: datetime | None = None
     retrieved_at: datetime | None = None
 
@@ -130,6 +132,8 @@ class RetrievalScores(ApiModel):
     exact_match: bool = False
     # 1.0 = target machine (or unknown); lower = another model / manufacturer.
     compatibility: float | None = None
+    # Web sources: source-trust weight applied to the final score (official = 1.0).
+    trust: float | None = None
     # Score the final ordering is based on (reranker probability + adjustments,
     # or the fused score when reranking is off).
     final_score: float | None = None
