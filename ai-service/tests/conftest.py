@@ -41,6 +41,10 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("MAX_REQUEST_BYTES", "4096")
     monkeypatch.setenv("PRELOAD_MODELS", "false")
     monkeypatch.setenv("AI_CALLBACK_URL", "")
+    # Tests must never spend real Tavily credits or touch the real web cache, even if
+    # ai-service/.env holds a key (web tests opt in to a fake key + fake transport).
+    monkeypatch.setenv("TAVILY_API_KEY", "")
+    monkeypatch.setenv("WEB_CACHE_DIR", str(tmp_path / "web_cache"))
     # Fake embeddings have ~0 similarity to everything; the floor is tested explicitly.
     monkeypatch.setenv("MIN_DENSE_SIMILARITY", "-1")
 
@@ -56,6 +60,18 @@ def env(tmp_path, monkeypatch):
     bm25_manager._stale.clear()
     ingestion_service._jobs.clear()
     monkeypatch.setattr(embedder, "embed", fake_embed)
+    # Belt and braces: any real Tavily call in a test fails loudly instead of spending.
+    from app.web import search
+
+    real_tavily = search._tavily
+
+    def no_real_web():
+        if get_settings().tavily_configured:
+            raise AssertionError("tests must not call the real Tavily API")
+        return real_tavily()  # raises "tavily_not_configured" without any network use
+
+    monkeypatch.setattr(search, "_tavily", no_real_web)
+    search.reset_client()
 
     yield {"uploads": uploads, "tmp": tmp_path}
 

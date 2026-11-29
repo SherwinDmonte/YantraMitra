@@ -308,10 +308,11 @@ def test_debug_output_explains_every_stage(kb, auth):
     assert {"rrfScore", "finalScore"} <= set(row["scores"])
 
 
-def test_include_web_is_phase_8(kb, auth):
+def test_include_web_requires_machine(kb, auth):
     body = {"query": "spindle", "filters": {"userId": "u1"}, "includeWeb": True}
     response = kb.post("/internal/retrieve/hybrid", json=body, headers=auth)
-    assert response.status_code == 501
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "machine_required"
 
 
 def test_rerank_endpoint_orders_passages(kb, auth):
