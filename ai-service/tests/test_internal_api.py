@@ -70,7 +70,7 @@ def test_internal_routes_reject_wrong_key(client, method, path, body, _phase):
     assert response.status_code == 401
 
 
-@pytest.mark.parametrize("method,path,body,phase", [s for s in STUBS if s[3] > 7])
+@pytest.mark.parametrize("method,path,body,phase", [s for s in STUBS if s[3] > 8])
 def test_stubs_validate_then_return_501(client, auth, method, path, body, phase):
     response = _call(client, method, path, body, auth)
     assert response.status_code == 501, response.text

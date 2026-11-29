@@ -1,0 +1,43 @@
+{
+  "_comment": "Manufacturer -> official domains (a page on the domain or any sub-domain counts as official). Override with WEB_OFFICIAL_DOMAINS_FILE. knownTechnical and forums classify the remaining sources.",
+  "manufacturers": {
+    "ABB": ["abb.com"],
+    "Allen-Bradley": ["rockwellautomation.com"],
+    "Atlas Copco": ["atlascopco.com", "atlascopcogroup.com"],
+    "Bosch Rexroth": ["boschrexroth.com", "bosch.com"],
+    "Danfoss": ["danfoss.com"],
+    "DMG Mori": ["dmgmori.com"],
+    "Fanuc": ["fanuc.co.jp", "fanucamerica.com", "fanuc.eu"],
+    "Festo": ["festo.com"],
+    "Grundfos": ["grundfos.com"],
+    "Haas": ["haascnc.com"],
+    "Heidenhain": ["heidenhain.com", "heidenhain.de"],
+    "Ingersoll Rand": ["ingersollrand.com"],
+    "Kaeser": ["kaeser.com"],
+    "KUKA": ["kuka.com"],
+    "Lincoln Electric": ["lincolnelectric.com"],
+    "Mazak": ["mazak.com", "mazakusa.com", "mazak.eu"],
+    "Miller": ["millerwelds.com"],
+    "Mitsubishi": ["mitsubishielectric.com", "mitsubishielectric.co.jp"],
+    "Okuma": ["okuma.com", "okuma.co.jp"],
+    "Omron": ["omron.com"],
+    "Parker": ["parker.com"],
+    "Rexroth": ["boschrexroth.com"],
+    "Rockwell": ["rockwellautomation.com"],
+    "Schneider": ["se.com", "schneider-electric.com"],
+    "Siemens": ["siemens.com"],
+    "SKF": ["skf.com"],
+    "Sulzer": ["sulzer.com"],
+    "WEG": ["weg.net"],
+    "Yaskawa": ["yaskawa.com", "yaskawa.eu.com", "yaskawa.co.jp"]
+  },
+  "knownTechnical": [
+    "automation.com", "controleng.com", "plantengineering.com", "machinerylubrication.com",
+    "reliableplant.com", "pumpsandsystems.com", "hydraulicspneumatics.com", "compressedairbestpractices.com",
+    "engineeringtoolbox.com", "nist.gov", "osha.gov"
+  ],
+  "forums": [
+    "reddit.com", "practicalmachinist.com", "cnczone.com", "plctalk.net", "eng-tips.com",
+    "control.com", "robot-forum.com", "stackexchange.com", "quora.com", "forums.mrplc.com"
+  ]
+}

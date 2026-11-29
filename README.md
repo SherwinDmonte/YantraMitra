@@ -53,6 +53,12 @@ The first start of the AI service downloads the BGE embedding model (~130 MB) an
 To compare retrieval strategies on your own uploaded manuals, run
 `.venv\Scripts\python scripts\evaluate_retrieval.py --user-id <your user id>` from `ai-service/`
 (the set of questions is in `ai-service/eval/kb_eval_set.json`).
+
+Live web search uses a free [Tavily](https://app.tavily.com) key (`TAVILY_API_KEY` in
+`ai-service/.env`; free plan: 1,000 credits/month, no credit card). Each lookup uses at most
+3 basic searches (1 credit each), results are cached for 7 days, and a daily cap
+(`WEB_DAILY_SEARCH_LIMIT`, default 30) protects the quota. Pages are fetched only where
+`robots.txt` allows it, and access restrictions are never bypassed.
 Sample manuals for trying the knowledge base are in [docs/sample-manuals](docs/sample-manuals) (fictional machines).
 
 | Service | URL |

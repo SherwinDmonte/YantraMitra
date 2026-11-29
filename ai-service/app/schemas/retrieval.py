@@ -62,6 +62,9 @@ class RetrievalStats(ApiModel):
     dense_candidates: int = 0
     bm25_candidates: int = 0
     web_candidates: int = 0
+    # includeWeb only: ok | budget_exhausted | not_configured | unavailable
+    web_status: str | None = None
+    web_documents: int = 0
     fused_candidates: int = 0
     reranked: int = 0
     returned: int = 0

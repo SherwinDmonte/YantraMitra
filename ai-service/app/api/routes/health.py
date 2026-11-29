@@ -13,6 +13,7 @@ from app.rag.embeddings import embedder
 from app.rag.reranker import reranker
 from app.rag.vector_store import get_collection
 from app.services.ingestion import ingestion_service
+from app.web import cache as web_cache
 
 router = APIRouter(tags=["health"])
 
@@ -39,7 +40,11 @@ def health() -> dict:
             "ingestion": ingestion_service.queue_info(),
             "reranker_model": reranker.info(),
             "gemini": {"configured": settings.gemini_configured, "model": settings.gemini_model},
-            "tavily": {"configured": settings.tavily_configured},
+            "tavily": {
+                "configured": settings.tavily_configured,
+                "searches_today": web_cache.searches_today(),
+                "daily_search_limit": settings.web_daily_search_limit,
+            },
         },
         "timestamp": datetime.now(UTC).isoformat(),
     }

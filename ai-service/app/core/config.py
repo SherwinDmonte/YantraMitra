@@ -80,12 +80,42 @@ class Settings(BaseSettings):
     # (cross-encoders are weak at matching exact identifiers).
     code_match_bonus: float = Field(default=0.15, ge=0, le=1)
 
+    # Live web search (Phase 8). Defaults keep Tavily free-tier credit use low:
+    # "basic" search costs 1 credit; ~30 searches/day stays well inside 1,000/month.
+    web_search_depth: str = "basic"
+    web_daily_search_limit: int = Field(default=30, ge=0)
+    web_search_cache_hours: float = Field(default=168, ge=0)  # 7 days
+    web_content_cache_hours: float = Field(default=720, ge=0)  # 30 days
+    web_max_fetches: int = Field(default=6, ge=1, le=20)  # pages downloaded per request
+    web_fetch_timeout: float = Field(default=20, gt=0)
+    web_max_html_bytes: int = Field(default=3 * 1024 * 1024, ge=10_000)
+    web_max_pdf_bytes: int = Field(default=25 * 1024 * 1024, ge=10_000)
+    web_max_pdf_pages: int = Field(default=400, ge=1)
+    web_host_delay: float = Field(default=1.0, ge=0)  # seconds between requests to one site
+    # Generic identification only - never personal data.
+    web_user_agent: str = (
+        "YantraMitraBot/0.1 (local troubleshooting assistant; respects robots.txt)"
+    )
+    # Never useful as evidence (video, social, the search provider's own pages).
+    web_excluded_domains: Annotated[list[str], NoDecode] = [
+        "tavily.com", "youtube.com", "youtu.be", "facebook.com", "instagram.com",
+        "linkedin.com", "tiktok.com", "pinterest.com", "x.com", "twitter.com",
+    ]  # fmt: skip
+    # JSON file mapping manufacturers to official domains. Empty = built-in map.
+    web_official_domains_file: Path | None = None
+
     @field_validator(
         "chroma_persist_dir", "upload_dir", "bm25_cache_dir", "web_cache_dir", mode="after"
     )
     @classmethod
     def _resolve_path(cls, value: Path) -> Path:
         return value if value.is_absolute() else (SERVICE_DIR / value).resolve()
+
+    @field_validator("web_official_domains_file", mode="before")
+    @classmethod
+    def _blank_path(cls, value):
+        # An empty WEB_OFFICIAL_DOMAINS_FILE= line means "use the built-in map".
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("gemini_api_key", "tavily_api_key", "internal_api_key", mode="before")
     @classmethod
@@ -103,7 +133,7 @@ class Settings(BaseSettings):
         # An empty GEMINI_MODEL= line in .env falls back to the default.
         return value.strip() if isinstance(value, str) and value.strip() else "gemini-2.5-flash"
 
-    @field_validator("gemini_fallback_models", mode="before")
+    @field_validator("gemini_fallback_models", "web_excluded_domains", mode="before")
     @classmethod
     def _split_models(cls, value):
         # Accept "a,b,c" from .env as well as a JSON list.
