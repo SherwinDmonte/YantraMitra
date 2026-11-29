@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from app.core.config import get_settings
 from app.rag.bm25_index import bm25_manager
 from app.rag.embeddings import embedder
+from app.rag.reranker import reranker
 from app.rag.vector_store import get_collection
 from app.services.ingestion import ingestion_service
 
@@ -36,11 +37,7 @@ def health() -> dict:
             "bm25_index": bm25_manager.status(),
             "embedding_model": embedder.info(),
             "ingestion": ingestion_service.queue_info(),
-            "reranker_model": {
-                "status": "not_loaded",
-                "model": settings.reranker_model,
-                "phase": 7,
-            },
+            "reranker_model": reranker.info(),
             "gemini": {"configured": settings.gemini_configured, "model": settings.gemini_model},
             "tavily": {"configured": settings.tavily_configured},
         },

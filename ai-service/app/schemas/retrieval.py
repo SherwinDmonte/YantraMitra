@@ -28,11 +28,19 @@ class EmbedResponse(ApiModel):
 # ---------------------------------------------------------------- retrieval
 
 
+RetrievalStrategy = Literal["dense", "bm25", "hybrid", "hybrid_rerank"]
+
+
 class KnowledgeBaseRetrievalRequest(RequestModel):
+    """Knowledge-base retrieval with a selectable strategy (used for evaluation too)."""
+
     query: QueryText
     filters: MetadataFilter
     top_k: int = Field(default=8, ge=1, le=50)
-    error_codes: list[str] = Field(default=[], max_length=10)
+    error_codes: list[Annotated[str, StringConstraints(max_length=50)]] = Field(
+        default=[], max_length=10
+    )
+    strategy: RetrievalStrategy = "hybrid_rerank"
     debug: bool = False
 
 
@@ -49,6 +57,8 @@ class HybridRetrievalRequest(RequestModel):
 
 
 class RetrievalStats(ApiModel):
+    strategy: str = "hybrid_rerank"
+    reranker_used: bool = False
     dense_candidates: int = 0
     bm25_candidates: int = 0
     web_candidates: int = 0
@@ -64,6 +74,9 @@ class RetrievalResponse(ApiModel):
     query: str
     chunks: list[EvidenceChunk]
     stats: RetrievalStats
+    # Only when the request sets debug=true: query plan, stage timings and every
+    # candidate (including dropped ones) with all scores.
+    debug: dict | None = None
 
 
 # ---------------------------------------------------------------- reranking

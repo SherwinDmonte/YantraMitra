@@ -32,10 +32,10 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 6: complete and pushed, awaiting owner approval (then merge into `main`) |
-| **Last completed task** | 6.6.6: Phase 6 verified, committed and pushed |
-| **Next task** | After approval: merge `feature/phase-6-knowledge-base` → `main`, then Phase 7 task 7.1.1 |
-| **Last updated** | 2026-11-28 |
+| **Current phase** | Phase 7: approved and merged into `main`; Phase 8 not started (waiting for the owner's go-ahead) |
+| **Last completed task** | Phase 7 merged into `main` (push to GitHub pending the owner's sign-in) |
+| **Next task** | When the owner says to start: Phase 8 task 8.1.1 (needs a Tavily API key, M10) |
+| **Last updated** | 2026-11-29 |
 
 ### Phase Overview
 
@@ -46,8 +46,8 @@
 | 3 | Frontend Core: Design System, Layout, Routing & Auth UI | ✅ Completed & approved (merged into `main`) |
 | 4 | Machine Management & Dashboard | ✅ Completed & approved (merged into `main`) |
 | 5 | AI Service Foundation (FastAPI) & Node ↔ Python Integration | ✅ Completed & approved (merged into `main`) |
-| 6 | Knowledge Base: Document Ingestion & Management | ✅ Completed (awaiting approval to merge) |
-| 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ⬜ Pending |
+| 6 | Knowledge Base: Document Ingestion & Management | ✅ Completed & approved (merged into `main`) |
+| 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ✅ Completed & approved (merged into `main`) |
 | 8 | Live Web RAG (Tavily Discovery & Extraction) | ⬜ Pending |
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ⬜ Pending |
 | 10 | Conversational Troubleshooting (Chat) & History | ⬜ Pending |
@@ -140,7 +140,7 @@ Everything the project owner must do personally. Each item is also flagged insid
 | M6 | Choose a strong `JWT_SECRET` and place it in `server/.env` | Phase 2 | ✅ |
 | M7 | Generate a shared `INTERNAL_API_KEY` and place it in both `server/.env` and `ai-service/.env` | Phase 5 | ✅ (identical in both .env files, verified) |
 | M8 | Create a Google AI Studio account and a Gemini API key, placed in `ai-service/.env` | Phase 5 / 9 | ✅ (key verified against the Gemini API) |
-| M9 | Allow the first-time download of the BGE embedding (~130 MB) and reranker (~1.1 GB) models from Hugging Face | Phase 6 / 7 | 🔄 BGE embedding model downloaded ✅; reranker (~1.1 GB) downloads in Phase 7 |
+| M9 | Allow the first-time download of the BGE embedding (~130 MB) and reranker (~1.1 GB) models from Hugging Face | Phase 6 / 7 | ✅ Both models downloaded (reranker in Phase 7, ~7 min first load) |
 | M10 | Create a Tavily account and an API key (free tier), placed in `ai-service/.env` | Phase 8 | ⬜ |
 | M11 | Provide 2–5 sample PDF manuals you are legally allowed to use, for testing and demonstration | Phase 6 | ⬜ Optional: fictional sample manuals were generated instead (`docs/sample-manuals`); real manuals you may use are still welcome |
 | M12 | Install Postman (optional but recommended) | Phase 2 | ⬜ Optional: import `docs/postman/YantraMitra.postman_collection.json` |
@@ -388,37 +388,37 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** Accurate retrieval that handles both semantic questions and exact error codes / model identifiers.
 
 #### 7.1 Query Understanding
-- ⬜ **7.1.1** Query builder that combines the machine context, error code, description, and symptoms
-- ⬜ **7.1.2** Entity extraction: manufacturer, model, category, error code, technical terms (rule-based first; optional Gemini assist)
-- ⬜ **7.1.3** Error-code normalisation (e.g. `E012`, `E-012`, `E 12` → one canonical form)
+- ✅ **7.1.1** Query builder that combines the machine context, error code, description, and symptoms: *`app/rag/query_builder.py`; machine names kept out of the search text (D14)*
+- ✅ **7.1.2** Entity extraction: manufacturer, model, category, error code, technical terms (rule-based first; optional Gemini assist): *rule-based only; models/makers matched against the user's own documents*
+- ✅ **7.1.3** Error-code normalisation (e.g. `E012`, `E-012`, `E 12` → one canonical form): *`code_key()` also ignores leading zeros; `code_pattern()` finds any spelling in raw text*
 
 #### 7.2 Dense Retrieval
-- ⬜ **7.2.1** BGE query embedding (with BGE's query instruction prefix)
-- ⬜ **7.2.2** ChromaDB `collection.query()` similarity search with `where` metadata filters (`$and` / `$eq` / `$in` on user, manufacturer, model, category, revision)
-- ⬜ **7.2.3** Convert ChromaDB cosine distances into similarity scores and ranked lists
+- ✅ **7.2.1** BGE query embedding (with BGE's query instruction prefix)
+- ✅ **7.2.2** ChromaDB `collection.query()` similarity search with `where` metadata filters (`$and` / `$eq` / `$in` on user, manufacturer, model, category, revision): *`app/rag/filters.py` builds both the Chroma clause and the BM25 predicate*
+- ✅ **7.2.3** Convert ChromaDB cosine distances into similarity scores and ranked lists
 
 #### 7.3 Keyword Retrieval (BM25 via `rank_bm25`)
-- ⬜ **7.3.1** BM25Okapi scoring over the indexed chunks (Decision D3)
-- ⬜ **7.3.2** Technical tokeniser shared by indexing and querying: keeps error codes, part numbers, and abbreviations intact (e.g. does not split `E-012` or `M8x1.25`), lower-cases text, and emits normalised error-code variants
-- ⬜ **7.3.3** Apply the same metadata filters as dense retrieval (restrict the candidate corpus before scoring)
-- ⬜ **7.3.4** Return chunk IDs that match ChromaDB IDs so results can be fused directly
+- ✅ **7.3.1** BM25Okapi scoring over the indexed chunks (Decision D3)
+- ✅ **7.3.2** Technical tokeniser shared by indexing and querying: keeps error codes, part numbers, and abbreviations intact (e.g. does not split `E-012` or `M8x1.25`), lower-cases text, and emits normalised error-code variants: *plus light plural folding (D17); tokenizer version in the BM25 snapshot fingerprint*
+- ✅ **7.3.3** Apply the same metadata filters as dense retrieval (restrict the candidate corpus before scoring): *`get_batch_scores` on the filtered subset*
+- ✅ **7.3.4** Return chunk IDs that match ChromaDB IDs so results can be fused directly
 
 #### 7.4 Fusion & Reranking
-- ⬜ **7.4.1** Reciprocal Rank Fusion: `score = Σ 1 / (k + rank)`, `k = RRF_K` (default 60), over the ChromaDB dense list and the BM25 list
-- ⬜ **7.4.2** Exact-match boost for chunks that contain the normalised error code / model identifier
-- ⬜ **7.4.3** Load `BAAI/bge-reranker-base` (cross-encoder) and rerank the top-N fused candidates
-- ⬜ **7.4.4** Relevance threshold: drop weak evidence and signal "insufficient evidence"
-- ⬜ **7.4.5** Model-compatibility filter: penalise or exclude chunks from a different model/revision
+- ✅ **7.4.1** Reciprocal Rank Fusion: `score = Σ 1 / (k + rank)`, `k = RRF_K` (default 60), over the ChromaDB dense list and the BM25 list
+- ✅ **7.4.2** Exact-match boost for chunks that contain the normalised error code / model identifier: *+1/(k+1) in fusion for a code, half for an identifier; +`CODE_MATCH_BONUS` after reranking*
+- ✅ **7.4.3** Load `BAAI/bge-reranker-base` (cross-encoder) and rerank the top-N fused candidates: *sigmoid scores 0–1; falls back to fused order if the model is unavailable*
+- ✅ **7.4.4** Relevance threshold: drop weak evidence and signal "insufficient evidence": *three checks (D16), calibrated on the evaluation set*
+- ✅ **7.4.5** Model-compatibility filter: penalise or exclude chunks from a different model/revision: *×0.85 other model, ×0.6 other manufacturer; revision via the hard `revision` filter*
 
 #### 7.5 Endpoints & Diagnostics
-- ⬜ **7.5.1** Implement `/internal/retrieve/kb`, `/internal/retrieve/hybrid`, and `/internal/rerank`
-- ⬜ **7.5.2** Debug output (dense rank, BM25 rank, RRF score, rerank score per chunk) for evaluation
-- ⬜ **7.5.3** Measure latency on CPU and tune candidate sizes
+- ✅ **7.5.1** Implement `/internal/retrieve/kb`, `/internal/retrieve/hybrid`, and `/internal/rerank`: *`/retrieve/kb` takes a `strategy` (D15); `includeWeb` returns 501 until Phase 8*
+- ✅ **7.5.2** Debug output (dense rank, BM25 rank, RRF score, rerank score per chunk) for evaluation: *`debug: true` adds the query plan, stage timings and every candidate with its drop reason*
+- ✅ **7.5.3** Measure latency on CPU and tune candidate sizes: *dense ~0.1 s, BM25 ~0.02 s, rerank ~0.4 s/passage; `RERANK_TOP_N` 20 → 10 (D18), full pipeline ~4.2 s*
 
 #### 7.6 Verification
-- ⬜ **7.6.1** Small evaluation set (10–20 queries with expected pages), comparing dense-only vs. BM25-only vs. hybrid vs. hybrid + rerank
-- ⬜ **7.6.2** Unit tests for RRF, the tokeniser, and normalisation
-- ⬜ **7.6.3** Commit, push, update `tasks.md`, post the Phase 7 completion report
+- ✅ **7.6.1** Small evaluation set (10–20 queries with expected pages), comparing dense-only vs. BM25-only vs. hybrid vs. hybrid + rerank: *22 queries over the 5 uploaded manuals (`ai-service/eval/kb_eval_set.json`, `scripts/evaluate_retrieval.py`); Hit@1 dense 77% / BM25 82% / hybrid 77% / hybrid+rerank 86%; Hit@3 100% with rerank*
+- ✅ **7.6.2** Unit tests for RRF, the tokeniser, and normalisation: *`tests/test_retrieval.py` (39 tests incl. endpoint tests); pytest 120/120*
+- ✅ **7.6.3** Commit, push, update `tasks.md`, post the Phase 7 completion report: *committed; push needs GitHub sign-in from the owner's terminal*
 
 ---
 
@@ -626,6 +626,11 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D11 | Vector database | **ChromaDB** replaces Qdrant. Docker is removed from the stack. | ✅ Owner-requested (2026-11-28) |
 | D12 | ChromaDB mode | Embedded `PersistentClient` inside FastAPI, persisting to `storage/chroma/`; one collection with metadata filters for user and machine scoping; cosine distance; embeddings supplied by BGE. *Client/server mode (`chroma run`) is not used.* | ✅ Approved (2026-11-28) |
 | D13 | Fusion & reranking | RRF (`k = 60`, configurable) over ChromaDB dense + BM25 results, exact error-code/model boost, then `BAAI/bge-reranker-base` | ✅ Owner-requested (2026-11-28) |
+| D14 | Query text content | Dense, BM25 and the reranker search with the problem description + error codes only. Manufacturer/model names are **not** added (they match title pages and legal notices); the machine is applied through filters and the compatibility factor | ✅ Approved (2026-11-29) |
+| D15 | Evaluation hook | `POST /internal/retrieve/kb` accepts `strategy` = `dense` / `bm25` / `hybrid` / `hybrid_rerank` (default) so the stages can be compared; responses carry per-stage scores and an optional `debug` block | ✅ Approved (2026-11-29) |
+| D16 | Evidence thresholds | A chunk is dropped if its dense similarity is < `MIN_DENSE_SIMILARITY` (0.6, unless it contains the requested code) or its reranker score is < `RELEVANCE_THRESHOLD` (0.05); if the best remaining chunk is < `MIN_TOP_SCORE` (0.15) the answer is "insufficient evidence". Calibrated on 22 real + 8 off-topic queries | ✅ Approved (2026-11-29) |
+| D17 | Tokeniser plural folding | Plain words lose a plural `-s` / `-ies` (`valves` → `valve`); identifiers with digits are never changed. Not a full stemmer, no new dependency | ✅ Approved (2026-11-29) |
+| D18 | Rerank candidates | `RERANK_TOP_N` 20 → 10: same quality on the evaluation set, ~2x faster on CPU. ONNX/quantised reranking (would need `onnxruntime`) is noted as a possible later speed-up | ✅ Approved (2026-11-29) |
 
 ---
 
@@ -635,7 +640,7 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | ----------------- | ------ | ---------- |
 | Gemini free-tier rate limits | Requests may be throttled during testing | Retry/back-off, caching, concise prompts |
 | Tavily free-tier monthly credit limit | Web search may run out | Query budget per request, result caching, KB-first option |
-| CPU-only inference for BGE + reranker | Slower ingestion and retrieval | Batch embedding, limit rerank candidates, load models once |
+| CPU-only inference for BGE + reranker | Slower ingestion and retrieval: the cross-encoder costs ~0.4 s per passage, so full retrieval takes ~4 s | Batch embedding, rerank only the top 10 fused candidates, load models once; ONNX/quantisation as a later option |
 | Reranker model size (~1.1 GB) | Disk use and first-run download | Documented in README; cache directory git-ignored |
 | Scanned PDFs without a text layer | No text extracted | Detect and flag; OCR listed as a future improvement |
 | Website restrictions and copyright | Some manuals cannot be fetched | Respect robots.txt/terms, link instead of storing, never bypass |
@@ -661,3 +666,5 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-28 | Phase 3 approved and merged. Phase 4 complete: Machines CRUD API + dashboard stats API, machines list/detail/form UI, live dashboard with charts. Fixed mobile chart overflow and an uncapped error-code total. Added task 12.1.5 (bundle code-splitting) |
 | 2026-11-28 | Phase 4 approved and merged. Phase 5 complete: FastAPI app factory, structured logging, error format, internal-key security, body-size limit, all Pydantic contracts, internal endpoint stubs (501), Gemini status check, Node `aiClient` with timeouts/retries/error mapping, `/api/system/ai-status`. Tests: pytest 50/50, verify:ai 13/13, earlier suites unchanged |
 | 2026-11-28 | Phase 5 approved and merged. Phase 6 complete: PDF extraction, structure-aware chunking, error-code tagging, BGE embeddings, ChromaDB storage, per-user BM25 index, ingestion worker with status callbacks, document upload/list/detail/delete/re-index/stats API, Knowledge Base + Document Management pages. Fixed: Axios sending FormData as JSON, table header escaping its scroll box on mobile, sample-manual header stripping on 2-page PDFs. Verified: pytest 81, verify:documents 34, browser 27, restart/outage recovery |
+| 2026-11-29 | Phase 6 approved and merged into `main`. Phase 7 complete: rule-based query understanding, error-code keys ignoring separators and leading zeros, shared Chroma/BM25 filters, filtered BM25 scoring, RRF, exact-match boost, compatibility factor, cross-encoder reranking with fallback, three-level evidence thresholds, `/internal/retrieve/kb` + `/hybrid` + `/rerank`, debug output, evaluation script. Found and fixed: machine names in the query pulled in title pages; missing plural handling in BM25. Verified: pytest 120/120; eval Hit@1 86% / Hit@3 100% / MRR 0.92 with reranking; 7 of 8 off-topic queries flagged insufficient |
+| 2026-11-29 | Phase 7 and decisions D14–D18 approved; Phase 7 merged into `main`. Phase 8 on hold until the owner starts it |

@@ -8,7 +8,29 @@ technical identifiers whole and adds their normalised error-code form, so
 
 import re
 
-from app.rag.error_codes import extract_error_codes
+from app.rag.error_codes import code_variants, extract_error_codes
+
+# Bump whenever tokenize() output changes: cached BM25 snapshots built with an older
+# tokenizer are then rebuilt instead of being reused.
+TOKENIZER_VERSION = 3
+
+_KEEP_S = ("ss", "us", "is", "os", "as")
+
+
+def _singular(word: str) -> str:
+    """Light plural folding for plain words ('valves' -> 'valve', 'batteries' -> 'battery').
+
+    Deliberately minimal (no full stemmer): identifiers with digits are never touched,
+    and short words and endings like -ss / -us / -is are kept ('pass', 'bus', 'axis').
+    """
+    if len(word) <= 3 or not word.isalpha() or not word.endswith("s"):
+        return word
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    if word.endswith(_KEEP_S):
+        return word
+    return word[:-1]
+
 
 # Words, or identifiers joined by - . / _ x (e.g. e-012, m8x1.25, 6205-2rs, v2.1)
 _TOKEN_RE = re.compile(r"[a-z0-9]+(?:[\-./_x][a-z0-9]+)*", re.IGNORECASE)
@@ -27,10 +49,23 @@ def tokenize(text: str) -> list[str]:
         token = match.group(0).strip("-./_")
         if not token or token in STOP_WORDS:
             continue
-        tokens.append(token)
+        tokens.append(_singular(token))
         # Also index the parts of compound identifiers ("6205-2rs" -> "6205", "2rs").
         if re.search(r"[\-./_]", token):
             tokens.extend(p for p in re.split(r"[\-./_]", token) if len(p) > 1)
-    # Normalised error codes become extra tokens ("e-012" -> "e012").
-    tokens.extend(code.lower() for code in extract_error_codes(text))
+    # Normalised error codes become extra tokens ("e-012" -> "e012", "e12").
+    for code in extract_error_codes(text):
+        tokens.extend(code_variants(code))
+    return tokens
+
+
+def query_tokens(text: str, error_codes: list[str] | None = None) -> list[str]:
+    """Tokens for a search query: tokenize() plus every form of explicitly given codes.
+
+    Codes typed loosely by a user ("E 12") are not picked up from free text, so the
+    caller passes them separately.
+    """
+    tokens = tokenize(text)
+    for code in error_codes or []:
+        tokens.extend(code_variants(code))
     return tokens

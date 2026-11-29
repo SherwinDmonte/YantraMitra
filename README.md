@@ -48,7 +48,11 @@ copy client\.env.example client\.env
 npm run dev
 ```
 
-The first start of the AI service downloads the BGE embedding model (~130 MB) from Hugging Face.
+The first start of the AI service downloads the BGE embedding model (~130 MB) and the
+`bge-reranker-base` cross-encoder (~1.1 GB) from Hugging Face; both then run locally on the CPU.
+To compare retrieval strategies on your own uploaded manuals, run
+`.venv\Scripts\python scripts\evaluate_retrieval.py --user-id <your user id>` from `ai-service/`
+(the set of questions is in `ai-service/eval/kb_eval_set.json`).
 Sample manuals for trying the knowledge base are in [docs/sample-manuals](docs/sample-manuals) (fictional machines).
 
 | Service | URL |

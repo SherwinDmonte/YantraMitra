@@ -1,0 +1,53 @@
+{
+  "description": "Phase 7 retrieval evaluation over the five public manufacturer manuals uploaded locally. Expected pages were found by searching the PDFs directly (independent of any retriever). A hit = a returned chunk from the named document whose page range overlaps an expected page.",
+  "cases": [
+    {"id": "bosch-oil-temp", "doc": "CytroPac", "query": "hydraulic oil temperature too high, what are the possible causes", "expectedPages": [60, 71],
+     "machine": {"category": "hydraulic_system", "manufacturer": "Bosch Rexroth", "model": "CytroPac"}},
+    {"id": "bosch-sto-error", "doc": "CytroPac", "query": "display shows StO-E, one STO channel energized and the other not", "expectedPages": [40],
+     "machine": {"category": "hydraulic_system", "manufacturer": "Bosch Rexroth", "model": "CytroPac"}},
+    {"id": "bosch-pressure-not-reached", "doc": "CytroPac", "query": "pressure command value is not reached and the flow is insufficient", "expectedPages": [70],
+     "machine": {"category": "hydraulic_system", "manufacturer": "Bosch Rexroth", "model": "CytroPac"}},
+    {"id": "bosch-cooling-water", "doc": "CytroPac", "query": "cooling water requirements inlet temperature minimum flow glycol content", "expectedPages": [35],
+     "machine": {"category": "hydraulic_system", "manufacturer": "Bosch Rexroth", "model": "CytroPac"}},
+    {"id": "bosch-filter-element", "doc": "CytroPac", "query": "how do I replace the return flow filter element", "expectedPages": [61],
+     "machine": {"category": "hydraulic_system", "manufacturer": "Bosch Rexroth", "model": "CytroPac"}},
+    {"id": "bosch-led", "doc": "CytroPac", "query": "LED strip is green with flashing yellow, what does it mean", "expectedPages": [58],
+     "machine": {"category": "hydraulic_system", "manufacturer": "Bosch Rexroth", "model": "CytroPac"}},
+
+    {"id": "abb-calib-positions", "doc": "IRB 14000", "query": "exact axis positions in degrees for the calibration position of the right and left arm", "expectedPages": [39, 46],
+     "machine": {"category": "industrial_robot", "manufacturer": "ABB", "model": "IRB 14000"}},
+    {"id": "abb-hall-sensor", "doc": "IRB 14000", "query": "unable to find the hall sensor for joint 1 while updating revolution counters", "expectedPages": [45],
+     "machine": {"category": "industrial_robot", "manufacturer": "ABB", "model": "IRB 14000"}},
+    {"id": "abb-disable-ca", "doc": "IRB 14000", "query": "how to temporarily disable collision avoidance when the arms must work very close", "expectedPages": [30, 35],
+     "machine": {"category": "industrial_robot", "manufacturer": "ABB", "model": "IRB 14000"}},
+    {"id": "abb-leadthrough-drift", "doc": "IRB 14000", "query": "robot arm starts to drift by itself in lead-through mode", "expectedPages": [25, 57],
+     "machine": {"category": "industrial_robot", "manufacturer": "ABB", "model": "IRB 14000"}},
+    {"id": "abb-speed-limit", "doc": "IRB 14000", "query": "maximum TCP speed limit for safety Cartesian speed supervision", "expectedPages": [51, 52],
+     "machine": {"category": "industrial_robot", "manufacturer": "ABB", "model": "IRB 14000"}},
+
+    {"id": "atlas-condensate", "doc": "Atlas Copco", "query": "condensate is not discharged from the moisture trap during loading", "expectedPages": [33],
+     "machine": {"category": "air_compressor", "manufacturer": "Atlas Copco", "model": "GA250"}},
+    {"id": "atlas-outlet-temp", "doc": "Atlas Copco", "query": "element outlet temperature above normal, compressor gives shut-down warning", "expectedPages": [33],
+     "machine": {"category": "air_compressor", "manufacturer": "Atlas Copco", "model": "GA250"}},
+    {"id": "atlas-separator", "doc": "Atlas Copco", "query": "when should the oil separator element be replaced, pressure difference limit", "expectedPages": [29, 30],
+     "machine": {"category": "air_compressor", "manufacturer": "Atlas Copco", "model": "GA250"}},
+    {"id": "atlas-safety-valve", "doc": "Atlas Copco", "query": "safety valve opening pressure setting", "expectedPages": [34],
+     "machine": {"category": "air_compressor", "manufacturer": "Atlas Copco", "model": "GA250"}},
+    {"id": "atlas-oil-change", "doc": "Atlas Copco", "query": "oil change interval running hours with Roto-injectfluid", "expectedPages": [29],
+     "machine": {"category": "air_compressor", "manufacturer": "Atlas Copco", "model": "GA250"}},
+
+    {"id": "siemens-206900", "doc": "SINUMERIK", "query": "alarm when activating the brake control", "errorCode": "206900", "expectedPages": [138],
+     "machine": {"category": "cnc_machine", "manufacturer": "Siemens", "model": "SINUMERIK 828D"}},
+    {"id": "siemens-207016", "doc": "SINUMERIK", "query": "alarm 207016 motor temperature sensor fault", "expectedPages": [100],
+     "machine": {"category": "cnc_machine", "manufacturer": "Siemens", "model": "SINUMERIK 828D"}},
+    {"id": "siemens-jerk", "doc": "SINUMERIK", "query": "how to check and optimize the axis jerk limitation", "expectedPages": [206, 207, 209],
+     "machine": {"category": "cnc_machine", "manufacturer": "Siemens", "model": "SINUMERIK 828D"}},
+
+    {"id": "weg-insulation", "doc": "WEG", "query": "how to measure the winding insulation resistance and what minimum value is acceptable", "expectedPages": [18, 19, 20],
+     "machine": {"category": "electric_motor", "manufacturer": "WEG", "model": "W22"}},
+    {"id": "weg-relubrication", "doc": "WEG", "query": "bearing relubrication interval and grease quantity", "expectedPages": [43, 44, 45, 46],
+     "machine": {"category": "electric_motor", "manufacturer": "WEG", "model": "W22"}},
+    {"id": "weg-overheating", "doc": "WEG", "query": "motor is overheating, insufficient cooling troubleshooting", "expectedPages": [52, 53],
+     "machine": {"category": "electric_motor", "manufacturer": "WEG", "model": "W22"}}
+  ]
+}
