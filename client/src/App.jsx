@@ -1,18 +1,12 @@
-import {
-  BookOpen,
-  FileText,
-  History,
-  MessageSquareText,
-  Settings,
-  User,
-  Wrench,
-} from 'lucide-react';
+import { FileText, History, MessageSquareText, Settings, User, Wrench } from 'lucide-react';
 import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from './components/layout/AppLayout';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
+import DocumentsPage from './pages/documents/DocumentsPage';
+import KnowledgeBasePage from './pages/documents/KnowledgeBasePage';
 import LandingPage from './pages/LandingPage';
 import MachineDetailPage from './pages/machines/MachineDetailPage';
 import MachinesPage from './pages/machines/MachinesPage';
@@ -47,20 +41,6 @@ const UPCOMING = [
     description: 'All previous sessions and reports.',
   },
   { path: PATHS.reportDetails(), title: 'Report Details', icon: FileText, phase: 11 },
-  {
-    path: PATHS.knowledgeBase,
-    title: 'Knowledge Base',
-    icon: BookOpen,
-    phase: 6,
-    description: 'Overview of your indexed manuals and technical documents.',
-  },
-  {
-    path: PATHS.documents,
-    title: 'Document Management',
-    icon: FileText,
-    phase: 6,
-    description: 'Upload, re-index and manage documents.',
-  },
   { path: PATHS.profile, title: 'Profile', icon: User, phase: 11 },
   { path: PATHS.settings, title: 'Settings', icon: Settings, phase: 11 },
 ];
@@ -80,6 +60,8 @@ export default function App() {
           <Route path={PATHS.dashboard} element={<DashboardPage />} />
           <Route path={PATHS.machines} element={<MachinesPage />} />
           <Route path={PATHS.machineDetails()} element={<MachineDetailPage />} />
+          <Route path={PATHS.knowledgeBase} element={<KnowledgeBasePage />} />
+          <Route path={PATHS.documents} element={<DocumentsPage />} />
           {UPCOMING.map(({ path, ...page }) => (
             <Route key={path} path={path} element={<PlaceholderPage {...page} />} />
           ))}

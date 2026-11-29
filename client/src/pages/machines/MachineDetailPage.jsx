@@ -232,7 +232,7 @@ export default function MachineDetailPage() {
                   className="border-none py-8"
                   icon={FileText}
                   title="No documents linked"
-                  description="Upload manuals for this machine in Document Management (available in Phase 6)."
+                  description="Upload manuals for this machine in Document Management and link them to it."
                 />
               ) : (
                 <ul className="divide-y divide-steel-100">

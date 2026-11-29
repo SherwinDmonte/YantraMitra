@@ -11,7 +11,8 @@
     "format:check": "prettier --check \"src/**/*.js\" \"scripts/**/*.js\"",
     "verify:auth": "node scripts/verify-auth.js",
     "verify:machines": "node scripts/verify-machines.js",
-    "verify:ai": "node scripts/verify-ai.js"
+    "verify:ai": "node scripts/verify-ai.js",
+    "verify:documents": "node scripts/verify-documents.js"
   },
   "license": "MIT",
   "dependencies": {
@@ -24,6 +25,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
     "morgan": "^1.12.1",
+    "multer": "^2.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

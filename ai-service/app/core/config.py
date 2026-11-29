@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     internal_api_key: str = Field(min_length=32)
     # Largest accepted request body (internal calls carry text/metadata, never files).
     max_request_bytes: int = Field(default=2 * 1024 * 1024, ge=1024)
+    # Express internal API base; ingestion status updates are POSTed here. Empty = disabled.
+    ai_callback_url: str = "http://127.0.0.1:5000/api/internal"
 
     # LLM: Google Gemini
     gemini_api_key: str = ""
@@ -52,6 +54,8 @@ class Settings(BaseSettings):
 
     # Models
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Load models at startup (background thread). Tests turn this off.
+    preload_models: bool = True
     reranker_model: str = "BAAI/bge-reranker-base"
 
     # Retrieval tuning
@@ -72,6 +76,11 @@ class Settings(BaseSettings):
     @classmethod
     def _strip(cls, value: str) -> str:
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("ai_callback_url", mode="after")
+    @classmethod
+    def _strip_slash(cls, value: str) -> str:
+        return value.rstrip("/")
 
     @field_validator("gemini_model", mode="before")
     @classmethod

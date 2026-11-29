@@ -8,7 +8,10 @@ from datetime import UTC, datetime
 from fastapi import APIRouter
 
 from app.core.config import get_settings
+from app.rag.bm25_index import bm25_manager
+from app.rag.embeddings import embedder
 from app.rag.vector_store import get_collection
+from app.services.ingestion import ingestion_service
 
 router = APIRouter(tags=["health"])
 
@@ -30,12 +33,9 @@ def health() -> dict:
         "components": {
             "chromadb": chroma,
             # Implemented in later phases; reported so the status page is honest.
-            "bm25_index": {"status": "not_built", "phase": 6},
-            "embedding_model": {
-                "status": "not_loaded",
-                "model": settings.embedding_model,
-                "phase": 6,
-            },
+            "bm25_index": bm25_manager.status(),
+            "embedding_model": embedder.info(),
+            "ingestion": ingestion_service.queue_info(),
             "reranker_model": {
                 "status": "not_loaded",
                 "model": settings.reranker_model,

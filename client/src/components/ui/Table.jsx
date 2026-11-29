@@ -10,7 +10,7 @@ export function Table({ columns, rows, loading = false, onRowClick, empty, class
   if (!loading && rows.length === 0 && empty) return empty;
 
   return (
-    <div className={cn('overflow-x-auto rounded-card border border-steel-200 bg-white', className)}>
+    <div className={cn('relative overflow-x-auto rounded-card border border-steel-200 bg-white', className)}>
       <table className="min-w-full divide-y divide-steel-200 text-sm">
         <thead className="bg-steel-50">
           <tr>

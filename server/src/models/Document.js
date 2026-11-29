@@ -40,6 +40,8 @@ const documentSchema = new mongoose.Schema(
     isOfficialSource: { type: Boolean, default: false },
 
     status: { type: String, enum: DOCUMENT_STATUSES, default: 'queued' },
+    // Finer-grained step while processing: extracting / chunking / embedding / storing.
+    processingStage: { type: String, maxlength: 30 },
     chunkCount: { type: Number, default: 0, min: 0 },
     processingError: { type: String, maxlength: 2000 },
     indexedAt: { type: Date },

@@ -1,6 +1,8 @@
 # YantraMitra AI service: runtime dependencies (Python 3.11)
-# Later phases add: sentence-transformers, torch (CPU), langchain-text-splitters,
-# tavily-python, trafilatura, beautifulsoup4, pymupdf.
+# Later phases add: tavily-python, trafilatura, beautifulsoup4.
+#
+# PyTorch: install the CPU-only build FIRST (much smaller than the default CUDA build):
+#   .venv\Scripts\python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 
 fastapi==0.165.0
 uvicorn[standard]==0.55.0
@@ -14,3 +16,9 @@ rank-bm25==0.2.2
 langchain-google-genai==4.5.3
 langchain-core==1.8.5
 google-genai==3.6.1
+
+# Knowledge base (Phase 6): PDF extraction, chunking, local embeddings
+pymupdf==2.2
+langchain-text-splitters==1.2.0
+sentence-transformers==6.3.0
+torch==2.15.0
