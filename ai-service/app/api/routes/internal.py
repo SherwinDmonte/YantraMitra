@@ -12,6 +12,7 @@ from app.core.errors import NotImplementedYet, ServiceError
 from app.core.security import require_internal_key
 from app.rag import vector_store
 from app.rag.embeddings import embedder
+from app.rag.reranker import reranker
 from app.schemas.common import ErrorResponse
 from app.schemas.generation import GenerateRequest, GenerateResponse, ReportRequest, ReportResponse
 from app.schemas.ingestion import (
@@ -27,10 +28,11 @@ from app.schemas.retrieval import (
     KnowledgeBaseRetrievalRequest,
     RerankRequest,
     RerankResponse,
+    RerankResult,
     RetrievalResponse,
 )
 from app.schemas.web import WebSearchRequest, WebSearchResponse
-from app.services import gemini
+from app.services import gemini, retrieval
 from app.services.ingestion import ingestion_service
 
 _ERRORS = {
@@ -127,19 +129,63 @@ def inspect_chunks(
 # ---------------------------------------------------------------- retrieval (Phase 7)
 
 
-@router.post("/retrieve/kb", tags=["retrieval"], response_model=RetrievalResponse)
-def retrieve_kb(_body: KnowledgeBaseRetrievalRequest) -> RetrievalResponse:
-    raise NotImplementedYet("Knowledge-base retrieval", 7)
+@router.post(
+    "/retrieve/kb",
+    tags=["retrieval"],
+    response_model=RetrievalResponse,
+    response_model_exclude_none=True,
+    summary="Knowledge-base retrieval with a selectable strategy",
+)
+def retrieve_kb(body: KnowledgeBaseRetrievalRequest) -> RetrievalResponse:
+    """`strategy`: dense | bm25 | hybrid | hybrid_rerank (default). Used for evaluation."""
+    return retrieval.retrieve(
+        body.query,
+        body.filters,
+        error_codes=body.error_codes,
+        strategy=body.strategy,
+        top_k=body.top_k,
+        debug=body.debug,
+    )
 
 
-@router.post("/retrieve/hybrid", tags=["retrieval"], response_model=RetrievalResponse)
-def retrieve_hybrid(_body: HybridRetrievalRequest) -> RetrievalResponse:
-    raise NotImplementedYet("Hybrid retrieval", 7)
+@router.post(
+    "/retrieve/hybrid",
+    tags=["retrieval"],
+    response_model=RetrievalResponse,
+    response_model_exclude_none=True,
+    summary="Full hybrid retrieval for a troubleshooting request",
+)
+def retrieve_hybrid(body: HybridRetrievalRequest) -> RetrievalResponse:
+    """Dense + BM25 + RRF + exact-match boost + compatibility + rerank + threshold."""
+    if body.include_web:
+        raise NotImplementedYet("Live web evidence (includeWeb)", 8)
+    return retrieval.retrieve(
+        body.query,
+        body.filters,
+        machine=body.machine,
+        error_codes=[body.error_code] if body.error_code else [],
+        top_k=body.top_k,
+        debug=body.debug,
+    )
 
 
 @router.post("/rerank", tags=["retrieval"], response_model=RerankResponse)
-def rerank(_body: RerankRequest) -> RerankResponse:
-    raise NotImplementedYet("Reranking", 7)
+def rerank(body: RerankRequest) -> RerankResponse:
+    """Score arbitrary passages against a query with the cross-encoder (e.g. web results)."""
+    try:
+        scores = reranker.score(body.query, [p.text for p in body.passages])
+    except Exception as exc:  # model download / load failure
+        raise ServiceError(
+            503, "reranker_unavailable", "The reranker model is not available"
+        ) from exc
+    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[: body.top_n]
+    return RerankResponse(
+        model=reranker.model_name,
+        results=[
+            RerankResult(id=body.passages[i].id, score=scores[i], rank=rank)
+            for rank, i in enumerate(order, start=1)
+        ],
+    )
 
 
 # ---------------------------------------------------------------- web (Phase 8)

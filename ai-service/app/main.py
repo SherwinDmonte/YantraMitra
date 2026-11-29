@@ -16,6 +16,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import BodySizeLimitMiddleware, RequestLoggingMiddleware
 from app.rag.embeddings import embedder
+from app.rag.reranker import reranker
 from app.rag.vector_store import get_collection
 
 log = get_logger("main")
@@ -43,10 +44,13 @@ async def lifespan(_app: FastAPI):
 
 
 def _warm_models() -> None:
-    try:
-        embedder.load()
-    except Exception:  # noqa: BLE001 - logged by the embedder; requests will retry the load
-        pass
+    # Embedder first: ingestion needs it. The reranker (~1.1 GB on first download)
+    # only matters for retrieval. Failures are logged; requests retry the load.
+    for model in (embedder, reranker):
+        try:
+            model.load()
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def create_app() -> FastAPI:

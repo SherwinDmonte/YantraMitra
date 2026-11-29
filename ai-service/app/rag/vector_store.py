@@ -83,6 +83,32 @@ def count_chunks(where: dict | None = None) -> int:
     return len(collection.get(where=where, include=[])["ids"])
 
 
+def query_similar(embedding: list[float], where: dict, top_k: int) -> list[tuple[str, float]]:
+    """Nearest chunks to a query vector as (chunk_id, similarity), best first.
+
+    The collection uses cosine distance (0 = identical, 2 = opposite); similarity is
+    1 - distance, so it is in [-1, 1] and higher is better.
+    """
+    collection = get_collection()
+    result = collection.query(
+        query_embeddings=[embedding], n_results=top_k, where=where, include=["distances"]
+    )
+    ids = result["ids"][0] if result["ids"] else []
+    distances = result["distances"][0] if result.get("distances") else []
+    return [(cid, round(1.0 - float(d), 6)) for cid, d in zip(ids, distances, strict=True)]
+
+
+def get_by_ids(ids: list[str]) -> dict[str, tuple[str, dict]]:
+    """chunk_id -> (text, metadata) for the given ids (missing ids are skipped)."""
+    if not ids:
+        return {}
+    data = get_collection().get(ids=ids, include=["documents", "metadatas"])
+    return {
+        cid: (text or "", meta or {})
+        for cid, text, meta in zip(data["ids"], data["documents"], data["metadatas"], strict=True)
+    }
+
+
 def get_chunks(where: dict, include_text: bool = True) -> dict:
     """All chunks matching `where` (paged internally). Returns ids, documents, metadatas."""
     collection = get_collection()

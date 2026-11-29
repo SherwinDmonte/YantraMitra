@@ -126,6 +126,13 @@ class RetrievalScores(ApiModel):
     bm25_score: float | None = None
     rrf_score: float | None = None
     rerank_score: float | None = None
+    # Chunk contains the requested error code / a query identifier.
+    exact_match: bool = False
+    # 1.0 = target machine (or unknown); lower = another model / manufacturer.
+    compatibility: float | None = None
+    # Score the final ordering is based on (reranker probability + adjustments,
+    # or the fused score when reranking is off).
+    final_score: float | None = None
 
 
 class EvidenceChunk(ApiModel):

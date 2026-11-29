@@ -15,6 +15,7 @@ import hashlib
 import pickle
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from rank_bm25 import BM25Okapi
@@ -22,9 +23,13 @@ from rank_bm25 import BM25Okapi
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.rag import vector_store
-from app.rag.tokenizer import tokenize
+from app.rag.tokenizer import TOKENIZER_VERSION, query_tokens, tokenize
 
 log = get_logger("bm25")
+
+
+def _dict_predicate(where: dict) -> Callable[[dict], bool]:
+    return lambda meta: all(meta.get(k) == v for k, v in where.items())
 
 
 @dataclass
@@ -38,7 +43,10 @@ class UserIndex:
 
 
 def _fingerprint(ids: list[str]) -> str:
-    return hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()[:16]
+    # The tokenizer version is part of the fingerprint so snapshots tokenised by an
+    # older tokenize() are rebuilt rather than reused.
+    payload = f"tok{TOKENIZER_VERSION}\n" + "\n".join(sorted(ids))
+    return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
 def _snapshot_path(user_id: str):
@@ -115,25 +123,45 @@ class BM25IndexManager:
             log.warning("Could not write BM25 snapshot for user %s", user_id[-6:])
 
     def search(
-        self, user_id: str, query: str, top_k: int = 30, where: dict | None = None
+        self,
+        user_id: str,
+        query: str,
+        top_k: int = 30,
+        where: dict | Callable[[dict], bool] | None = None,
+        error_codes: list[str] | None = None,
     ) -> list[tuple[str, float]]:
-        """Return (chunk_id, score) pairs, best first. `where` filters on exact metadata values."""
+        """Return (chunk_id, score) pairs, best first.
+
+        `where` is either a dict of exact metadata values or a predicate on a chunk's
+        metadata (see app.rag.filters). The corpus is restricted *before* scoring, so
+        only matching chunks are scored. Ids equal ChromaDB ids, so lists fuse directly.
+        """
         index = self.get(user_id)
         if index.bm25 is None:
             return []
-        query_tokens = tokenize(query)
-        if not query_tokens:
+        tokens = query_tokens(query, error_codes)
+        if not tokens:
             return []
-        scores = index.bm25.get_scores(query_tokens)
-        ranked = []
-        for i, score in enumerate(scores):
-            if score <= 0:
-                continue
-            if where and any(index.metadatas[i].get(k) != v for k, v in where.items()):
-                continue
-            ranked.append((index.ids[i], float(score)))
+        if where is None:
+            candidates = list(range(len(index.ids)))
+        else:
+            keep = where if callable(where) else _dict_predicate(where)
+            candidates = [i for i, meta in enumerate(index.metadatas) if keep(meta or {})]
+        if not candidates:
+            return []
+        # IDF statistics stay those of the user's whole corpus; only scoring is restricted.
+        scores = index.bm25.get_batch_scores(tokens, candidates)
+        ranked = [
+            (index.ids[i], float(score))
+            for i, score in zip(candidates, scores, strict=True)
+            if score > 0
+        ]
         ranked.sort(key=lambda pair: pair[1], reverse=True)
         return ranked[:top_k]
+
+    def known_values(self, user_id: str, field: str) -> set[str]:
+        """Distinct values of a metadata field in the user's chunks (e.g. their manufacturers)."""
+        return {m[field] for m in self.get(user_id).metadatas if m and m.get(field)}
 
     def status(self) -> dict:
         with self._lock:

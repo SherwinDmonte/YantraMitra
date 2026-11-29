@@ -62,8 +62,23 @@ class Settings(BaseSettings):
     rrf_k: int = Field(default=60, ge=1)
     dense_top_k: int = Field(default=30, ge=1)
     bm25_top_k: int = Field(default=30, ge=1)
-    rerank_top_n: int = Field(default=20, ge=1)
+    # Cross-encoder cost is ~0.3-0.5 s per passage on a laptop CPU, so only the top
+    # fused candidates are reranked (Phase 7 evaluation: 10 keeps quality, ~2x faster than 20).
+    rerank_top_n: int = Field(default=10, ge=1)
     final_top_k: int = Field(default=8, ge=1)
+    # Minimum final relevance (reranker probability after adjustments, 0-1) for a chunk
+    # to count as evidence. Below it the chunk is dropped; if nothing passes, the
+    # response is flagged "insufficient evidence".
+    relevance_threshold: float = Field(default=0.05, ge=0, le=1)
+    # If even the best chunk scores below this, the whole answer is "insufficient
+    # evidence" (Phase 7 evaluation: weakest correct top-1 0.23, off-topic mostly < 0.1).
+    min_top_score: float = Field(default=0.15, ge=0, le=1)
+    # Cosine similarity floor (BGE-small) for a chunk without an exact code match. Guards
+    # against confident cross-encoder mistakes (evaluation: correct >= 0.68, off-topic <= 0.57).
+    min_dense_similarity: float = Field(default=0.6, ge=-1, le=1)
+    # Added to the final score of chunks that contain the requested error code
+    # (cross-encoders are weak at matching exact identifiers).
+    code_match_bonus: float = Field(default=0.15, ge=0, le=1)
 
     @field_validator(
         "chroma_persist_dir", "upload_dir", "bm25_cache_dir", "web_cache_dir", mode="after"
