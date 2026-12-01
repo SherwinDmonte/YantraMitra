@@ -1,0 +1,30 @@
+import { Router } from 'express';
+
+import {
+  createSession,
+  getSession,
+  listSessions,
+  retrySession,
+} from '../controllers/troubleshooting.controller.js';
+import { protect } from '../middleware/auth.js';
+import { reportLimiter } from '../middleware/rateLimiter.js';
+import validate from '../middleware/validate.js';
+import {
+  createTroubleshootingSchema,
+  listTroubleshootingQuerySchema,
+  sessionIdParamSchema,
+} from '../validators/troubleshooting.validators.js';
+
+const router = Router();
+
+router.use(protect);
+
+router
+  .route('/')
+  .get(validate({ query: listTroubleshootingQuerySchema }), listSessions)
+  .post(reportLimiter, validate({ body: createTroubleshootingSchema }), createSession);
+
+router.get('/:id', validate({ params: sessionIdParamSchema }), getSession);
+router.post('/:id/retry', reportLimiter, validate({ params: sessionIdParamSchema }), retrySession);
+
+export default router;

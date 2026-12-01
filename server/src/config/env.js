@@ -42,6 +42,10 @@ const envSchema = z.object({
     .min(32, 'INTERNAL_API_KEY must be at least 32 characters (must match ai-service/.env)'),
   // Long default: report generation (retrieval + web + LLM) can take a while.
   AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
+  // Troubleshooting reports: web search + model retries can exceed the general timeout.
+  REPORT_TIMEOUT_MS: z.coerce.number().int().min(10000).default(300000),
+  // Reports generated at the same time (protects the free Gemini quota); others queue.
+  MAX_CONCURRENT_REPORTS: z.coerce.number().int().min(1).max(10).default(2),
 
   UPLOAD_DIR: z.string().default('../storage/uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(25),
@@ -72,6 +76,8 @@ const config = Object.freeze({
     url: env.AI_SERVICE_URL.replace(/\/+$/, ''),
     internalApiKey: env.INTERNAL_API_KEY,
     timeoutMs: env.AI_SERVICE_TIMEOUT_MS,
+    reportTimeoutMs: env.REPORT_TIMEOUT_MS,
+    maxConcurrentReports: env.MAX_CONCURRENT_REPORTS,
   },
   uploads: { dir: path.resolve(SERVER_DIR, env.UPLOAD_DIR), maxMb: env.MAX_UPLOAD_MB },
 });

@@ -108,3 +108,27 @@
     );
   }
 }
+
+/* Briefly highlight a source when its citation chip is clicked. */
+@keyframes source-flash {
+  0%,
+  60% {
+    background-color: var(--color-brand-50);
+    box-shadow: 0 0 0 2px var(--color-brand-500);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.source-flash {
+  animation: source-flash 1.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-flash {
+    animation-duration: 0.01s;
+    box-shadow: 0 0 0 2px var(--color-brand-500);
+  }
+}

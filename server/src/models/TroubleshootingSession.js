@@ -1,6 +1,10 @@
 import mongoose from 'mongoose';
 
-import { MACHINE_CATEGORIES, SESSION_STATUSES } from '../constants/index.js';
+import {
+  MACHINE_CATEGORIES,
+  SESSION_STATUSES,
+  TROUBLESHOOTING_STAGES,
+} from '../constants/index.js';
 import { normalizeErrorCode } from '../utils/errorCode.js';
 import toJSONPlugin from './plugins/toJSON.js';
 
@@ -41,6 +45,11 @@ const sessionSchema = new mongoose.Schema(
 
     status: { type: String, enum: SESSION_STATUSES, default: 'pending' },
     statusMessage: { type: String, maxlength: 500 },
+    // Progress while processing (see TROUBLESHOOTING_STAGES) and failure details.
+    stage: { type: String, enum: TROUBLESHOOTING_STAGES, default: 'queued' },
+    failureCode: { type: String, maxlength: 60 },
+    startedAt: { type: Date },
+    completedAt: { type: Date },
     report: { type: mongoose.Schema.Types.ObjectId, ref: 'TroubleshootingReport' },
     lastActivityAt: { type: Date, default: Date.now },
   },

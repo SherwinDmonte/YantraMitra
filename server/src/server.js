@@ -2,10 +2,12 @@ import app from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import config from './config/env.js';
 import './models/index.js'; // register all models (and build their indexes) at startup
+import { recoverInterruptedSessions } from './services/troubleshootingRunner.js';
 
 async function start() {
   try {
     await connectDB();
+    await recoverInterruptedSessions();
   } catch (err) {
     console.error('[server] Could not connect to MongoDB, exiting.', err.message);
     process.exit(1);

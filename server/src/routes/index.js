@@ -9,6 +9,7 @@ import documentRoutes from './document.routes.js';
 import internalRoutes from './internal.routes.js';
 import machineRoutes from './machine.routes.js';
 import systemRoutes from './system.routes.js';
+import troubleshootingRoutes from './troubleshooting.routes.js';
 
 const router = Router();
 
@@ -33,6 +34,7 @@ router.use('/machines', machineRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/system', systemRoutes);
 router.use('/documents', documentRoutes);
+router.use('/troubleshooting', troubleshootingRoutes);
 // Called by the AI service only (internal API key).
 router.use('/internal', internalRoutes);
 
