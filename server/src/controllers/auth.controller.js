@@ -68,8 +68,9 @@ export async function changePassword(req, res) {
   }
 
   await user.setPassword(newPassword);
-  // Subtract 1s so the token issued below (same second) is still valid.
-  user.passwordChangedAt = new Date(Date.now() - 1000);
+  // Tokens issued in an earlier second are rejected (JWT iat has second precision and
+  // changedPasswordAfter compares whole seconds), so the token issued below stays valid.
+  user.passwordChangedAt = new Date();
   await user.save();
 
   return sendSuccess(res, authPayload(user), { message: 'Password changed' });
