@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 9: D24–D28 approved with changes (2026-12-01); the D25/D27 changes are implemented on `feature/phase-9-troubleshooting-engine`, awaiting the owner's final review (then merge into `main`) |
-| **Last completed task** | 9.6.4: approved D25/D27 changes implemented, verified and pushed |
-| **Next task** | After the owner's final approval: merge `feature/phase-9-troubleshooting-engine` → `main`; Phase 10 (task 10.1.1) only when the owner starts it |
+| **Current phase** | Phase 9 approved and merged into `main` (2026-12-01); Phase 10 on hold until the owner starts it |
+| **Last completed task** | 9.6.4: Phase 9 approved and merged into `main` |
+| **Next task** | Phase 10 task 10.1.1, when the owner starts Phase 10 |
 | **Last updated** | 2026-12-01 |
 
 ### Phase Overview
@@ -49,7 +49,7 @@
 | 6 | Knowledge Base: Document Ingestion & Management | ✅ Completed & approved (merged into `main`) |
 | 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ✅ Completed & approved (merged into `main`) |
 | 8 | Live Web RAG (Tavily Discovery & Extraction) | ✅ Completed & approved (merged into `main`) |
-| 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ✅ Completed (awaiting approval to merge) |
+| 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ✅ Completed & approved (merged into `main`) |
 | 10 | Conversational Troubleshooting (Chat) & History | ⬜ Pending |
 | 11 | Reports, PDF Export, Feedback, Profile & Settings | ⬜ Pending |
 | 12 | UI/UX Polish, Testing & Quality Assurance | ⬜ Pending |
@@ -687,3 +687,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-29 | Phase 8 and decisions D19–D23 approved; Phase 8 merged into `main`. Phase 9 on hold until the owner starts it |
 | 2026-12-01 | Phase 9 complete: Gemini structured generation with retries/fallbacks, grounded prompt with safety rules and prompt-injection fencing, citation validation, evidence-based confidence scoring, `/internal/report` pipeline with parallel web search and progress callbacks, Express background runner (`/api/troubleshooting` create/list/get/retry), New Troubleshooting and Results pages. Found and fixed: a test could call the real Gemini API (blocked), evidence labels leaking into safety text, stale form error banner, an outdated 501 check that spent a Gemini call. Verified: pytest 172, verify:troubleshooting 37/37, browser 38/38, verify:auth/machines/ai/documents unchanged |
 | 2026-12-01 | D24, D26, D28 approved; D25 and D27 approved with changes, now implemented on the Phase 9 branch: High-confidence relevance gate (≥ 0.50), clamped signals, configurable weights/thresholds, "evidence-quality estimate" wording; 60 s Gemini calls, thinking budget on the primary only, daily-quota vs per-minute handling with Retry-After, 270 s job deadline with a 90 s web budget, configurable `DAILY_REPORT_LIMIT` (atomic per-Pacific-day counter, usage shown on the form), 429 and timeout messages. Found and fixed during testing: the slot-release function ignored its day argument. Verified: pytest 185, verify:report-limit 13/13, verify:troubleshooting 37/37, browser 44/44, earlier suites unchanged. Not merged into `main` |
+| 2026-12-01 | Phase 9 approved by the owner and merged into `main`. Phase 10 on hold until the owner starts it |
