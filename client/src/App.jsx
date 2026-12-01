@@ -1,4 +1,4 @@
-import { FileText, History, MessageSquareText, Settings, User, Wrench } from 'lucide-react';
+import { FileText, History, MessageSquareText, Settings, User } from 'lucide-react';
 import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from './components/layout/AppLayout';
@@ -12,19 +12,13 @@ import MachineDetailPage from './pages/machines/MachineDetailPage';
 import MachinesPage from './pages/machines/MachinesPage';
 import NotFoundPage from './pages/NotFoundPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import NewTroubleshootingPage from './pages/troubleshooting/NewTroubleshootingPage';
+import TroubleshootingResultPage from './pages/troubleshooting/TroubleshootingResultPage';
 import { ProtectedRoute, PublicOnlyRoute } from './routes/guards';
 import { PATHS } from './routes/paths';
 
 /** Pages built in later phases (title, description, phase). */
 const UPCOMING = [
-  {
-    path: PATHS.newTroubleshooting,
-    title: 'New Troubleshooting',
-    icon: Wrench,
-    phase: 9,
-    description: 'Describe a machine problem and generate an evidence-based report.',
-  },
-  { path: PATHS.troubleshootingResult(), title: 'Troubleshooting Results', icon: Wrench, phase: 9 },
   {
     path: PATHS.assistant,
     title: 'AI Assistant',
@@ -62,6 +56,8 @@ export default function App() {
           <Route path={PATHS.machineDetails()} element={<MachineDetailPage />} />
           <Route path={PATHS.knowledgeBase} element={<KnowledgeBasePage />} />
           <Route path={PATHS.documents} element={<DocumentsPage />} />
+          <Route path={PATHS.newTroubleshooting} element={<NewTroubleshootingPage />} />
+          <Route path={PATHS.troubleshootingResult()} element={<TroubleshootingResultPage />} />
           {UPCOMING.map(({ path, ...page }) => (
             <Route key={path} path={path} element={<PlaceholderPage {...page} />} />
           ))}

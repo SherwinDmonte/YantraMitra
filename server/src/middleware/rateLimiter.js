@@ -22,3 +22,17 @@ export const apiLimiter = rateLimit({
   message: 'Too many requests, please slow down',
   handler: limitHandler,
 });
+
+/**
+ * Starting an analysis calls Gemini (free tier): 30 new analyses per hour per user.
+ * Mount after `protect` so the limit is per account, not per IP.
+ */
+export const reportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `user:${req.user?.id}`,
+  message: 'Too many analyses started in the last hour, please try again later',
+  handler: limitHandler,
+});

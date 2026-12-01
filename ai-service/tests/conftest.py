@@ -44,6 +44,7 @@ def env(tmp_path, monkeypatch):
     # Tests must never spend real Tavily credits or touch the real web cache, even if
     # ai-service/.env holds a key (web tests opt in to a fake key + fake transport).
     monkeypatch.setenv("TAVILY_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("WEB_CACHE_DIR", str(tmp_path / "web_cache"))
     # Fake embeddings have ~0 similarity to everything; the floor is tested explicitly.
     monkeypatch.setenv("MIN_DENSE_SIMILARITY", "-1")
@@ -72,6 +73,15 @@ def env(tmp_path, monkeypatch):
 
     monkeypatch.setattr(search, "_tavily", no_real_web)
     search.reset_client()
+
+    # The same for Gemini: tests that need a model replace llm._invoke with a fake.
+    from app.services import llm
+
+    def no_real_llm(*_args, **_kwargs):
+        raise AssertionError("tests must not call the real Gemini API")
+
+    monkeypatch.setattr(llm, "_invoke", no_real_llm)
+    llm.reset_quota_state()  # remembered daily-quota exhaustion is process-wide
 
     yield {"uploads": uploads, "tmp": tmp_path}
 

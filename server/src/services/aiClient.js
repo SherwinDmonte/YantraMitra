@@ -42,6 +42,9 @@ function mapUpstreamError(status, body) {
         ...opts,
         details: error.details,
       });
+    case 429:
+      // Gemini's daily quota is used up: pass it through so the user sees why.
+      return new AiServiceError(429, message, opts);
     case 501:
       return new AiServiceError(501, message, opts);
     case 503:

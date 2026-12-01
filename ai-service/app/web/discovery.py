@@ -41,6 +41,7 @@ class Discovery:
     searches_made: int = 0  # real Tavily calls (credits spent)
     searches_cached: int = 0
     budget_exhausted: bool = False
+    timed_out: bool = False  # the deadline stopped further searches / downloads
     latency_ms: float = 0
 
 
@@ -116,8 +117,14 @@ def discover(
     problem: str | None = None,
     max_queries: int = 3,
     max_results: int = 5,
+    deadline: float | None = None,
 ) -> Discovery:
+    """`deadline` (time.monotonic()): no new search or download starts after it."""
     started = time.perf_counter()
+
+    def late() -> bool:
+        return deadline is not None and time.monotonic() >= deadline
+
     settings = get_settings()
     queries = build_queries(machine, error_code, problem, max_queries)
     result = Discovery(queries=queries)
@@ -126,6 +133,9 @@ def discover(
     # 1. Search (cached / budgeted).
     hits: dict[str, dict] = {}
     for query in queries:
+        if late():
+            result.timed_out = True
+            break
         try:
             found, from_cache = search.search(query, max_results=max_results)
         except search.SearchBudgetExceeded:
@@ -166,7 +176,12 @@ def discover(
 
     # 3. Fetch + extract (a few sites in parallel; each site is still rate-limited).
     with ThreadPoolExecutor(max_workers=3) as pool:
-        loaded = list(pool.map(lambda c: _load_document(c[0]), to_fetch))
+        loaded = list(
+            pool.map(
+                lambda c: (None, None, "deadline") if late() else _load_document(c[0]), to_fetch
+            )
+        )
+    result.timed_out = result.timed_out or any(r[2] == "deadline" for r in loaded)
 
     retrieved_at = datetime.now(UTC).isoformat()
     for (url, item, source), (document, final_url, reason) in zip(to_fetch, loaded, strict=True):

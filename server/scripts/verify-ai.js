@@ -72,7 +72,15 @@ async function main() {
     );
 
     console.log('\nError mapping');
-    let x = await capture(aiClient.post('/internal/report', REPORT_BODY));
+    // /internal/generate (follow-up chat) is implemented in Phase 10, so it still returns 501.
+    let x = await capture(
+      aiClient.post('/internal/generate', {
+        sessionId: 's1',
+        userId: 'u1',
+        question: 'What should I check next?',
+        machine: REPORT_BODY.machine,
+      }),
+    );
     check(
       'valid contract → 501 "not implemented" passed through',
       x.error?.statusCode === 501 && x.error.code === 'not_implemented',

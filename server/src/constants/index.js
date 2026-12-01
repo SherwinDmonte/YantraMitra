@@ -31,6 +31,18 @@ export const SOURCE_TYPES = Object.freeze(['upload', 'web']);
 
 export const SESSION_STATUSES = Object.freeze(['pending', 'processing', 'completed', 'failed']);
 
+// Progress stages of a report while it is processing (reported by the AI service).
+export const TROUBLESHOOTING_STAGES = Object.freeze([
+  'queued',
+  'retrieving',
+  'searching_web',
+  'ranking',
+  'generating',
+  'validating',
+  'saving',
+  'done',
+]);
+
 export const CONFIDENCE_LEVELS = Object.freeze(['low', 'medium', 'high']);
 export const EVIDENCE_TYPES = Object.freeze(['confirmed', 'inferred', 'requires_verification']);
 
