@@ -141,7 +141,7 @@ export default function KnowledgeBasePage() {
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {PIPELINE.map(({ icon: Icon, title, text }, i) => (
               <li key={title} className="relative rounded-lg border border-steel-200 p-4">
-                <span className="absolute top-3 right-3 font-mono text-xs text-steel-400">
+                <span className="absolute top-3 right-3 font-mono text-xs text-steel-500">
                   0{i + 1}
                 </span>
                 <Icon className="size-5 text-brand-600" aria-hidden="true" />

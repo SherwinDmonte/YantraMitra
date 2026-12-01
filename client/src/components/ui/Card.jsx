@@ -45,7 +45,7 @@ export function StatCard({ label, value, icon: Icon, hint, className }) {
     <Card className={cn('p-5', className)}>
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-steel-500">{label}</p>
-        {Icon && <Icon className="size-5 text-steel-400" aria-hidden="true" />}
+        {Icon && <Icon className="size-5 text-steel-500" aria-hidden="true" />}
       </div>
       <p className="mt-2 text-3xl font-semibold tracking-tight text-steel-900 tabular-nums">
         {value}

@@ -43,7 +43,7 @@ export function CategoryPicker({ value, onChange, error, preferred = [] }) {
                 className="sr-only"
               />
               <Icon
-                className={cn('size-4 shrink-0', selected ? 'text-brand-600' : 'text-steel-400')}
+                className={cn('size-4 shrink-0', selected ? 'text-brand-600' : 'text-steel-500')}
                 aria-hidden="true"
               />
               <span className="truncate">{label}</span>

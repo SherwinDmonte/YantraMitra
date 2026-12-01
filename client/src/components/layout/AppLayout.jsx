@@ -46,7 +46,9 @@ export function AppLayout() {
         <Topbar onOpenMobileNav={() => setMobileOpen(true)} />
         <main
           id="main-content"
-          className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          // Focusable so the skip link moves keyboard focus here, not just the scroll position.
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8"
         >
           {/* Pages are loaded on demand (route-level code splitting); the shell stays visible. */}
           <Suspense fallback={<PageLoader />}>

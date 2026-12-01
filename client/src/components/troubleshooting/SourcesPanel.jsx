@@ -40,7 +40,7 @@ export function SourcesPanel({ sources, citedIds }) {
                 {s.origin === 'knowledge_base' && s.isOfficial && (
                   <Badge tone="success">Official</Badge>
                 )}
-                {!cited && <span className="text-[11px] text-steel-400">not cited</span>}
+                {!cited && <span className="text-[11px] text-steel-500">not cited</span>}
               </div>
               <p className="text-sm font-medium break-words text-steel-900">{s.title}</p>
               <p className="mt-0.5 text-xs text-steel-500">

@@ -213,7 +213,10 @@ export default function NewTroubleshootingPage() {
                   />
                   <p className="text-xs text-steel-500">
                     Not listed?{' '}
-                    <Link to={PATHS.machines} className="text-brand-700 hover:underline">
+                    <Link
+                      to={PATHS.machines}
+                      className="text-brand-700 underline hover:text-brand-800"
+                    >
                       Add it to your machines
                     </Link>{' '}
                     or switch to &ldquo;Enter details&rdquo;.

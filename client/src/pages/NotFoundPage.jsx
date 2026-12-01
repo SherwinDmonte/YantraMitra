@@ -18,7 +18,7 @@ export default function NotFoundPage() {
       </div>
       <p className="mt-6 font-mono text-sm text-brand-400">ERR 404 · ROUTE_NOT_FOUND</p>
       <h1 className="mt-2 text-3xl font-semibold">This page could not be found</h1>
-      <p className="mt-2 max-w-md text-sm text-steel-400">
+      <p className="mt-2 max-w-md text-sm text-steel-500">
         The link may be broken, or the page may have been moved. Let&apos;s get you back on track.
       </p>
       <Button

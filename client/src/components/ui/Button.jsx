@@ -5,7 +5,7 @@ import { cn } from '../../lib/cn';
 
 const VARIANTS = {
   primary:
-    'bg-brand-500 text-white shadow-sm hover:bg-brand-600 active:bg-brand-700 disabled:bg-brand-300',
+    'bg-brand-500 text-steel-950 shadow-sm hover:bg-brand-400 active:bg-brand-400 disabled:bg-brand-200 disabled:text-steel-500',
   secondary:
     'bg-white text-steel-800 border border-steel-300 shadow-sm hover:bg-steel-50 active:bg-steel-100 disabled:text-steel-400',
   dark: 'bg-steel-900 text-white shadow-sm hover:bg-steel-800 active:bg-steel-950 disabled:bg-steel-500',

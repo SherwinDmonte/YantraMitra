@@ -55,7 +55,7 @@ describe('ChatMessageItem', () => {
     await userEvent.click(within(item).getAllByRole('button', { name: 'Show source S1' })[0]);
     expect(onPreview).toHaveBeenCalledWith(answer.citations[0]);
     await userEvent.click(
-      within(item).getByRole('button', { name: /Preview source S2: Bulletin/ }),
+      within(item).getByRole('button', { name: /Preview source\s+S2\s+Bulletin/ }),
     );
     expect(onPreview).toHaveBeenLastCalledWith(answer.citations[1]);
     expect(within(item).queryByText(/Not covered by the available documentation/)).toBeNull();

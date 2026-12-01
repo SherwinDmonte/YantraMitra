@@ -58,7 +58,7 @@ export function RecentReports({ reports }) {
                   </div>
                   <div className="flex shrink-0 items-center gap-4">
                     {r.confidence?.level && <ConfidenceMeter level={r.confidence.level} />}
-                    <span className="text-xs text-steel-400">{formatDate(r.createdAt)}</span>
+                    <span className="text-xs text-steel-500">{formatDate(r.createdAt)}</span>
                   </div>
                 </Link>
               </li>
@@ -123,7 +123,7 @@ export function RecentDocuments({ documents }) {
         action={
           <Link
             to={PATHS.documents}
-            className="text-sm font-medium text-brand-600 hover:text-brand-700"
+            className="text-sm font-medium text-brand-700 hover:text-brand-800"
           >
             View all
           </Link>

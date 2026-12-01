@@ -157,7 +157,7 @@ export function FeedbackWidget({ targetType, targetId, initial, compact = false,
           </fieldset>
           <div>
             <label htmlFor={`${formId}-comment`} className="mb-1 block text-steel-700">
-              Details <span className="text-steel-400">(optional)</span>
+              Details <span className="text-steel-500">(optional)</span>
             </label>
             <textarea
               id={`${formId}-comment`}
