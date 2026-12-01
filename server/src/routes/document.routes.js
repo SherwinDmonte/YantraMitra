@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import {
+  deleteAllDocuments,
   deleteDocument,
   documentStats,
   getDocument,
@@ -15,6 +16,7 @@ import {
   listDocumentsQuerySchema,
   uploadDocumentSchema,
 } from '../validators/document.validators.js';
+import { confirmDeleteSchema } from '../validators/report.validators.js';
 import { idParamSchema } from '../validators/machine.validators.js';
 
 const router = Router();
@@ -24,6 +26,7 @@ router.use(protect);
 router.post('/upload', uploadPdf, validate({ body: uploadDocumentSchema }), uploadDocument);
 router.get('/', validate({ query: listDocumentsQuerySchema }), listDocuments);
 router.get('/stats', documentStats);
+router.delete('/', validate({ body: confirmDeleteSchema }), deleteAllDocuments);
 router.get('/:id', validate({ params: idParamSchema }), getDocument);
 router.delete('/:id', validate({ params: idParamSchema }), deleteDocument);
 router.post('/:id/reindex', validate({ params: idParamSchema }), reindexDocument);

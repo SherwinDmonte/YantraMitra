@@ -339,7 +339,45 @@ export async function processingStatusCallback(req, res) {
   );
   const $set = Object.fromEntries(Object.entries(update).filter(([, v]) => v !== undefined));
 
-  const doc = await Document.findByIdAndUpdate(req.params.id, { $set, $unset }, { returnDocument: 'after' });
+  const doc = await Document.findByIdAndUpdate(
+    req.params.id,
+    { $set, $unset },
+    { returnDocument: 'after' },
+  );
   if (!doc) throw ApiError.notFound('Document not found');
   return sendSuccess(res, { id: doc.id, status: doc.status });
+}
+
+/**
+ * DELETE /api/documents  { confirm: "DELETE" } - remove all of the user's documents,
+ * their files and their search-index entries (Settings > Data management).
+ * Refused while a document is queued or processing, so nothing is half-deleted.
+ */
+export async function deleteAllDocuments(req, res) {
+  const owner = req.user._id;
+  const busy = await Document.countDocuments({ owner, status: { $in: ['queued', 'processing'] } });
+  if (busy) {
+    throw ApiError.conflict(
+      `${busy} document${busy === 1 ? ' is' : 's are'} still being processed. Try again when processing finishes.`,
+    );
+  }
+  const docs = await Document.find({ owner }).select('storagePath');
+  let deletedChunks = 0;
+  // One document at a time: index entries, then the file, then the record - so an
+  // interruption never leaves a record whose index entries are already gone.
+  for (const doc of docs) {
+    const result = await aiClient.delete(`/internal/documents/${doc.id}`, {
+      query: { userId: String(owner) },
+    });
+    deletedChunks += result.deletedChunks ?? 0;
+    await removeFile(doc.storagePath);
+    await doc.deleteOne();
+  }
+  return sendSuccess(
+    res,
+    { deletedDocuments: docs.length, deletedChunks },
+    {
+      message: `Deleted ${docs.length} document${docs.length === 1 ? '' : 's'} and their search index`,
+    },
+  );
 }

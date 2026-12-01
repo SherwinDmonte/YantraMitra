@@ -1,7 +1,12 @@
 import mongoose from 'mongoose';
 
 import config from '../config/env.js';
-import { ChatMessage, TroubleshootingReport, TroubleshootingSession } from '../models/index.js';
+import {
+  ChatMessage,
+  Feedback,
+  TroubleshootingReport,
+  TroubleshootingSession,
+} from '../models/index.js';
 import aiClient from '../services/aiClient.js';
 import { releaseSlot, reserveSlot, usageOf } from '../services/reportQuota.js';
 import { FRIENDLY_ERRORS } from '../services/troubleshootingRunner.js';
@@ -86,17 +91,20 @@ export async function getConversation(req, res) {
   const session = await findOwnedOr404(TroubleshootingSession, req.params.sessionId, req.user._id, {
     label: 'Troubleshooting session',
   });
-  const [report, messages] = await Promise.all([
+  const [report, messages, feedback] = await Promise.all([
     session.report
       ? TroubleshootingReport.findOne({ _id: session.report, owner: req.user._id })
       : null,
     ChatMessage.find({ session: session._id, owner: req.user._id })
       .sort({ createdAt: 1, _id: 1 })
       .limit(MAX_MESSAGES_RETURNED),
+    Feedback.find({ owner: req.user._id, session: session._id, targetType: 'message' }),
   ]);
   return sendSuccess(res, {
     session: sessionSummary(session, report),
     messages,
+    // messageId -> the user's feedback on that answer
+    feedback: Object.fromEntries(feedback.map((f) => [String(f.message), f])),
     pending: inFlight.has(session.id),
   });
 }

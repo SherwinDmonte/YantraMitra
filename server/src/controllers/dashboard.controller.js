@@ -1,9 +1,11 @@
 import {
   Document,
+  Feedback,
   Machine,
   TroubleshootingReport,
   TroubleshootingSession,
 } from '../models/index.js';
+import { FEEDBACK_TYPES } from '../constants/index.js';
 import { sendSuccess } from '../utils/response.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -16,6 +18,48 @@ const dayKey = (date, timeZone) =>
     month: '2-digit',
     day: '2-digit',
   }).format(date);
+
+/**
+ * Feedback on reports and chat answers, for evaluating answer quality (11.2.3):
+ * counts per type and target, the share of "helpful", and the latest problem reports.
+ */
+async function feedbackSummary(owner) {
+  const [byTypeAndTarget, recentIssues] = await Promise.all([
+    Feedback.aggregate([
+      { $match: { owner } },
+      { $group: { _id: { type: '$type', target: '$targetType' }, count: { $sum: 1 } } },
+    ]),
+    Feedback.find({ owner, type: { $ne: 'helpful' } })
+      .sort({ updatedAt: -1 })
+      .limit(5)
+      .select('type targetType comment session report message updatedAt')
+      .populate('session', 'title'),
+  ]);
+  const byType = Object.fromEntries(FEEDBACK_TYPES.map((t) => [t, 0]));
+  const byTarget = { report: 0, message: 0, session: 0 };
+  for (const { _id, count } of byTypeAndTarget) {
+    byType[_id.type] = (byType[_id.type] ?? 0) + count;
+    byTarget[_id.target] = (byTarget[_id.target] ?? 0) + count;
+  }
+  const total = Object.values(byType).reduce((a, b) => a + b, 0);
+  return {
+    total,
+    byType,
+    byTarget,
+    // Share of "helpful" among all feedback (null until there is feedback).
+    helpfulRate: total ? Math.round((byType.helpful / total) * 1000) / 1000 : null,
+    recentIssues: recentIssues.map((f) => ({
+      id: f.id,
+      type: f.type,
+      targetType: f.targetType,
+      comment: f.comment,
+      sessionId: f.session?.id,
+      sessionTitle: f.session?.title,
+      reportId: f.report ? String(f.report) : undefined,
+      at: f.updatedAt,
+    })),
+  };
+}
 
 /**
  * GET /api/dashboard/stats?days=30&tz=Asia/Kolkata
@@ -41,6 +85,7 @@ export async function getDashboardStats(req, res) {
     latestSessions,
     latestMachines,
     distinctErrorCodes,
+    feedback,
   ] = await Promise.all([
     TroubleshootingSession.countDocuments({ owner }),
     Machine.countDocuments({ owner }),
@@ -111,6 +156,7 @@ export async function getDashboardStats(req, res) {
       owner,
       errorCodeNormalized: { $exists: true, $ne: null },
     }),
+    feedbackSummary(owner),
   ]);
 
   // Fill missing days with zero so the chart has a continuous axis.
@@ -175,6 +221,7 @@ export async function getDashboardStats(req, res) {
     recentErrorCodes: recentErrorCodes.map(({ _id, ...rest }) => ({ normalized: _id, ...rest })),
     recentDocuments,
     recentActivity,
+    feedback,
     charts: {
       days,
       timeZone: tz,

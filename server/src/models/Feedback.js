@@ -23,6 +23,8 @@ feedbackSchema.plugin(toJSONPlugin);
 feedbackSchema.index({ owner: 1, createdAt: -1 });
 feedbackSchema.index({ type: 1, createdAt: -1 });
 feedbackSchema.index({ report: 1 });
+// One feedback per user and target (looked up before every save).
+feedbackSchema.index({ owner: 1, targetType: 1, report: 1, message: 1, session: 1 });
 
 // The reference matching `targetType` must be present.
 feedbackSchema.pre('validate', function requireTargetRef() {

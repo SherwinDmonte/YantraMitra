@@ -21,6 +21,9 @@ const sourceSchema = new Schema(
     pageEnd: { type: Number, min: 0 },
     section: { type: String, trim: true, maxlength: 300 },
     isOfficial: { type: Boolean, default: false },
+    // Web sources: official | known_technical | third_party | forum
+    sourceClass: { type: String, maxlength: 30 },
+    revision: { type: String, maxlength: 50 },
     documentDate: { type: Date },
     retrievedAt: { type: Date },
     relevanceScore: { type: Number },
