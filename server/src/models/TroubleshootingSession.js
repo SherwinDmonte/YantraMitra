@@ -52,6 +52,8 @@ const sessionSchema = new mongoose.Schema(
     completedAt: { type: Date },
     report: { type: mongoose.Schema.Types.ObjectId, ref: 'TroubleshootingReport' },
     lastActivityAt: { type: Date, default: Date.now },
+    // Follow-up chat messages (user + assistant) in this session.
+    messageCount: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true },
 );

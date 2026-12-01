@@ -72,18 +72,12 @@ async function main() {
     );
 
     console.log('\nError mapping');
-    // /internal/generate (follow-up chat) is implemented in Phase 10, so it still returns 501.
-    let x = await capture(
-      aiClient.post('/internal/generate', {
-        sessionId: 's1',
-        userId: 'u1',
-        question: 'What should I check next?',
-        machine: REPORT_BODY.machine,
-      }),
-    );
+    // Every endpoint is implemented since Phase 10; an unknown processing job gives a
+    // clean 404 that must be passed through unchanged (no Gemini call is made).
+    let x = await capture(aiClient.get('/internal/documents/000000000000000000000000/status'));
     check(
-      'valid contract → 501 "not implemented" passed through',
-      x.error?.statusCode === 501 && x.error.code === 'not_implemented',
+      'upstream 404 passed through with its code',
+      x.error?.statusCode === 404 && x.error.code === 'job_not_found',
       x.error?.message,
     );
 

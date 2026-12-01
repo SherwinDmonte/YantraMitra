@@ -36,3 +36,14 @@ export const reportLimiter = rateLimit({
   message: 'Too many analyses started in the last hour, please try again later',
   handler: limitHandler,
 });
+
+/** Follow-up questions also call Gemini: 60 per hour per user (after `protect`). */
+export const chatLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `user:${req.user?.id}`,
+  message: 'Too many questions in the last hour, please try again later',
+  handler: limitHandler,
+});

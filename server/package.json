@@ -14,7 +14,8 @@
     "verify:ai": "node scripts/verify-ai.js",
     "verify:documents": "node scripts/verify-documents.js",
     "verify:troubleshooting": "node scripts/verify-troubleshooting.js",
-    "verify:report-limit": "node scripts/verify-report-limit.js"
+    "verify:report-limit": "node scripts/verify-report-limit.js",
+    "verify:chat": "node scripts/verify-chat.js"
   },
   "license": "MIT",
   "dependencies": {
