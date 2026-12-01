@@ -34,9 +34,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 11: D35–D38 approved with changes (2026-12-01); the changes are implemented on `feature/phase-11-reports-settings`, awaiting the owner's final review (then merge into `main`) |
-| **Last completed task** | 11.4.3: approved Phase 11 changes implemented, verified and pushed |
-| **Next task** | After the owner's final approval: merge `feature/phase-11-reports-settings` → `main`; Phase 12 only when the owner starts it |
+| **Current phase** | Phase 11 approved and merged into `main` (2026-12-01); Phase 12 on hold until the owner starts it |
+| **Last completed task** | 11.4.3: Phase 11 approved and merged into `main` |
+| **Next task** | Phase 12 task 12.1.1, when the owner starts Phase 12 |
 | **Last updated** | 2026-12-01 |
 
 ### Phase Overview
@@ -53,7 +53,7 @@
 | 8 | Live Web RAG (Tavily Discovery & Extraction) | ✅ Completed & approved (merged into `main`) |
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ✅ Completed & approved (merged into `main`) |
 | 10 | Conversational Troubleshooting (Chat) & History | ✅ Completed & approved (merged into `main`) |
-| 11 | Reports, PDF Export, Feedback, Profile & Settings | ✅ Completed (awaiting approval to merge) |
+| 11 | Reports, PDF Export, Feedback, Profile & Settings | ✅ Completed & approved (merged into `main`) |
 | 12 | UI/UX Polish, Testing & Quality Assurance | ⬜ Pending |
 | 13 | Documentation & GitHub Showcase | ⬜ Pending |
 
@@ -712,3 +712,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-12-01 | Phase 10 and decisions D29–D34 approved; D33 applied (`gemini-2.5-flash-lite` removed from the default fallback models); Phase 10 merged into `main`. Phase 11 on hold until the owner starts it |
 | 2026-12-01 | Phase 11 complete: reports API (list/detail/PDF with pdfkit), Report Details page, feedback on reports and chat answers with a dashboard summary, Profile (details, password) and Settings (defaults applied to the New Troubleshooting form, delete all documents / history). Found and fixed: web source class was not stored on reports since Phase 9 (official web pages showed as third-party); the browser could not read the PDF file name (CORS header). Found and reported: a first web lookup exceeded the 90 s budget. Verified: pytest 204, verify:reports 55, browser 49/49, all earlier verify suites pass |
 | 2026-12-01 | D36–D38 approved; D35 approved with changes and implemented (bundled Noto Sans + Devanagari PDF font with math/symbol glyphs, script-run shaping); D23 / 8.5.3 dropped; D39: web budget 150 s with a 90 s generation reserve and partial web evidence kept; `cross-spawn` scheduled for Phase 12 (12.3.5). Found and fixed while implementing: WOFF2 fonts cannot be embedded by pdfkit (WOFF used), merged font line spacing too tall (metrics set), a section heading left alone at a page end. Verified: pytest 208, verify:reports 56, all verify suites, browser 49/49. Not merged |
+| 2026-12-01 | Phase 11 approved by the owner and merged into `main`. Phase 12 on hold until the owner starts it |
