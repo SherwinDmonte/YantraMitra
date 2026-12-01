@@ -100,16 +100,23 @@ class ConversationTurn(RequestModel):
 
 
 class GenerateRequest(RequestModel):
-    """A follow-up question inside an existing troubleshooting session."""
+    """A follow-up question inside an existing troubleshooting session (Phase 10).
+
+    The machine, the original problem and the report summary are pinned context; only
+    the most recent `history` turns are used (CHAT_HISTORY_TURNS).
+    """
 
     session_id: str = Field(min_length=1, max_length=64)
     user_id: str = Field(min_length=1, max_length=64)
     question: str = Field(min_length=1, max_length=4000)
     machine: MachineContext
     error_code: str | None = Field(default=None, max_length=50)
+    problem_description: str | None = Field(default=None, max_length=5000)
     report_summary: str | None = Field(default=None, max_length=5000)
-    history: list[ConversationTurn] = Field(default=[], max_length=20)
+    history: list[ConversationTurn] = Field(default=[], max_length=40)
     use_web_search: bool = False
+    # Restrict knowledge-base retrieval to the session's documents (optional).
+    document_ids: list[str] | None = Field(default=None, max_length=100)
     # Pre-retrieved evidence; when omitted the service retrieves it itself.
     evidence: list[EvidenceChunk] | None = Field(default=None, max_length=30)
 
@@ -119,5 +126,10 @@ class GenerateResponse(ApiModel):
     citations: list[Citation]
     sources: list[NumberedSource]
     insufficient_evidence: bool = False
+    safety_note: str | None = None
     model: str
+    prompt_version: str | None = None
     latency_ms: float
+    # How the question was turned into a standalone search query (D29).
+    rewritten_query: str | None = None
+    retrieval_stats: dict | None = None

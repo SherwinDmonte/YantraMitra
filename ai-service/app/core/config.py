@@ -59,6 +59,16 @@ class Settings(BaseSettings):
     # Web search gets at most this share of the deadline; slower web results are dropped.
     report_web_budget_seconds: float = Field(default=90, ge=5)
 
+    # Follow-up chat (Phase 10). One answer = retrieval (+ optional web) + one model call.
+    # The deadline must stay below Express's CHAT_TIMEOUT_MS (120 s).
+    chat_deadline_seconds: float = Field(default=90, ge=20)
+    chat_web_budget_seconds: float = Field(default=40, ge=5)
+    chat_top_k: int = Field(default=6, ge=1, le=20)
+    # Conversation memory: the last N turns are sent verbatim (each cut to the char limit);
+    # the machine, original problem and report summary are always sent (pinned context).
+    chat_history_turns: int = Field(default=6, ge=0, le=20)
+    chat_turn_max_chars: int = Field(default=1500, ge=200, le=20000)
+
     # Confidence scoring (D25). An evidence-quality estimate, NOT a calibrated probability.
     # Weights of each formula must sum to 1.
     confidence_w_relevance: float = Field(default=0.35, ge=0, le=1)

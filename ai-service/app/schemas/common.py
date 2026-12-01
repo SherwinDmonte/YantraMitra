@@ -161,6 +161,9 @@ class Citation(ApiModel):
     page_start: int | None = None
     page_end: int | None = None
     is_official: bool = False
+    # Chat answers: a short preview of the cited passage (for the source preview).
+    excerpt: str | None = Field(default=None, max_length=1000)
+    source_class: str | None = None
 
 
 class NumberedSource(SourceMetadata):

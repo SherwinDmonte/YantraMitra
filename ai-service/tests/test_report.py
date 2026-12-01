@@ -306,6 +306,45 @@ def test_daily_quota_switches_model_without_waiting_and_is_remembered(gemini):
     assert [c["model"] for c in calls] == ["fallback-1"]
 
 
+MODEL_GONE_404 = RuntimeError(
+    "Error calling model 'fallback-1' (NOT_FOUND): 404 NOT_FOUND. {'error': {'code': 404, "
+    "'message': 'This model models/fallback-1 is no longer available to new users.', "
+    "'status': 'NOT_FOUND'}}"
+)
+
+
+def test_retired_model_is_skipped_not_fatal(gemini):
+    """Seen live on 2026-12-01: gemini-2.5-flash-lite returned 404 'no longer available to
+    new users'; the chain must continue to the next model instead of failing."""
+    from app.services import llm
+
+    assert llm.classify(MODEL_GONE_404).kind == "model_unavailable"
+    fake, calls = scripted({"primary-model": [DAILY_429], "fallback-1": [MODEL_GONE_404]})
+    gemini.setattr(llm, "_invoke", fake)
+    result = llm.generate(LlmReport, "sys", "user")
+    assert result.model == "fallback-2" and gemini.sleeps == []
+    assert result.events == [
+        "primary-model: daily_quota",
+        "fallback-1: model_unavailable",
+        "fallback-2: ok",
+    ]
+    calls.clear()
+    llm.generate(LlmReport, "sys", "user")  # both skipped next time, no wasted attempts
+    assert [c["model"] for c in calls] == ["fallback-2"]
+
+
+def test_only_retired_models_left_is_a_configuration_error(gemini, monkeypatch):
+    from app.core.config import get_settings
+    from app.services import llm
+
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "")
+    get_settings.cache_clear()
+    llm.mark_unavailable("primary-model")
+    with pytest.raises(ServiceError) as info:
+        llm.generate(LlmReport, "sys", "user")
+    assert info.value.status_code == 503 and "GEMINI_FALLBACK_MODELS" in info.value.message
+
+
 def test_per_minute_limit_respects_retry_after(gemini):
     from app.services import llm
 
