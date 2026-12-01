@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 9: complete on `feature/phase-9-troubleshooting-engine`, awaiting owner approval (then merge into `main`) |
-| **Last completed task** | 9.6.3: Phase 9 verified and committed |
-| **Next task** | After approval: merge `feature/phase-9-troubleshooting-engine` → `main`, then Phase 10 task 10.1.1 |
+| **Current phase** | Phase 9: D24–D28 approved with changes (2026-12-01); the D25/D27 changes are implemented on `feature/phase-9-troubleshooting-engine`, awaiting the owner's final review (then merge into `main`) |
+| **Last completed task** | 9.6.4: approved D25/D27 changes implemented, verified and pushed |
+| **Next task** | After the owner's final approval: merge `feature/phase-9-troubleshooting-engine` → `main`; Phase 10 (task 10.1.1) only when the owner starts it |
 | **Last updated** | 2026-12-01 |
 
 ### Phase Overview
@@ -466,7 +466,7 @@ Everything the project owner must do personally. Each item is also flagged insid
 
 #### 9.1 Gemini Integration
 - ✅ **9.1.1** Gemini client via LangChain (`langchain-google-genai`); model name configurable via env (free-tier Flash model by default): *`app/services/llm.py`, JSON-schema structured output*
-- ✅ **9.1.2** Retry/back-off for rate limits; timeout handling: *503/429/timeouts → back-off and fallback models (3 attempts); errors never contain the key (D27)*
+- ✅ **9.1.2** Retry/back-off for rate limits; timeout handling: *60 s per call, 3 attempts across `GEMINI_MODEL` + fallbacks; daily-quota errors skip the model until the Pacific-midnight reset, per-minute limits wait for Retry-After (≤ 20 s) else switch model; errors never contain the key (D27)*
 
 #### 9.2 Prompt Engineering
 - ✅ **9.2.1** System prompt: industrial troubleshooting role, grounding rules, safety rules (LOTO, electrical/hydraulic/pneumatic hazards, qualified-personnel warnings): *`app/report/prompts.py` (`report-v1`); never suggests bypassing interlocks*
@@ -477,11 +477,11 @@ Everything the project owner must do personally. Each item is also flagged insid
 #### 9.3 Structured Output
 - ✅ **9.3.1** JSON-schema / Pydantic structured output for the 11 report sections: *the model writes only the narrative parts; machine info, symptoms, sources and scores are added by code (D28)*
 - ✅ **9.3.2** Citation validation: every cited ID must exist in the supplied evidence; strip or flag invented citations: *also downgrades uncited "confirmed" claims and replaces non-verbatim quotes; counts stored per report (D26)*
-- ✅ **9.3.3** Confidence & evidence-quality scoring (based on rerank scores, source trust, official vs. third-party, model match): *plus error-code support and citation coverage (D25)*
+- ✅ **9.3.3** Confidence & evidence-quality scoring (based on rerank scores, source trust, official vs. third-party, model match): *plus error-code support and citation coverage; High needs relevance ≥ 0.50; signals clamped to 0–1; weights/thresholds configurable; shown as an evidence-quality estimate, not a probability (D25)*
 
 #### 9.4 Orchestration
 - ✅ **9.4.1** `/internal/report` pipeline: query understanding → KB retrieval ‖ web RAG (parallel) → fusion → rerank → generation → validation: *web search runs in a thread while the knowledge base is searched*
-- ✅ **9.4.2** `POST /api/troubleshooting` (Express): creates the session, calls the AI service, saves the report: *202 + background runner, max 2 concurrent, 30 analyses/hour/user, retry endpoint (D24)*
+- ✅ **9.4.2** `POST /api/troubleshooting` (Express): creates the session, calls the AI service, saves the report: *202 + background runner, max 2 concurrent, 30 analyses/hour/user, configurable `DAILY_REPORT_LIMIT` (default 20/day), retry endpoint (D24, D27)*
 - ✅ **9.4.3** `GET /api/troubleshooting` and `GET /api/troubleshooting/:id`
 - ✅ **9.4.4** Progress feedback for long requests (status stages: retrieving → searching web → analysing → generating): *AI service pushes stages to Express; the page polls every 2 s; interrupted sessions are marked failed on restart*
 
@@ -493,6 +493,7 @@ Everything the project owner must do personally. Each item is also flagged insid
 - ✅ **9.6.1** Test cases: KB-only, web-only, both, and no evidence (must express uncertainty): *`npm run verify:troubleshooting` 37/37; "both" checked on the owner's CytroPac manual + web (confidence high, 0 invented citations)*
 - ✅ **9.6.2** Hallucination checks: no fabricated sources; citations map to real chunks/URLs: *in pytest (fake model inventing S42 → removed) and in the live end-to-end runs*
 - ✅ **9.6.3** Commit, push, update `tasks.md`, post the Phase 9 completion report: *pytest 172, verify:troubleshooting 37, browser 38/38, earlier verify suites unchanged*
+- ✅ **9.6.4** Implement the owner's D25/D27 changes (High-confidence relevance gate, configurable scoring, 60 s calls, thinking budget on the primary only, quota-aware retries, 270 s job deadline, daily report limit): *pytest 185, verify:report-limit 13/13, verify:troubleshooting 37/37, browser 44/44, verify:auth 23, machines 41, ai 14, documents 34*
 
 ---
 
@@ -636,11 +637,11 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D21 | Tavily credit protection | Basic search only (1 credit), ≤3 queries per request, `WEB_DAILY_SEARCH_LIMIT` = 30/day, excluded domains (video/social/`tavily.com`); tests can never call the real API | ✅ Approved (2026-11-29) |
 | D22 | Web trust & fetch priority | Trust weights official 1.0 / known technical 0.85 / third-party 0.7 / forum 0.5 multiply web scores; the 6 downloads per request go to pages naming the model first, then by trust, PDF, search score | ✅ Approved (2026-11-29) |
 | D23 | Persisting web manuals (8.5.3) | Deferred to Phase 11, where the owner-approval UI exists; until then web evidence is used per request only | ✅ Approved (2026-11-29) |
-| D24 | Report execution | `POST /api/troubleshooting` returns 202 and the analysis runs in an in-process background queue (max `MAX_CONCURRENT_REPORTS` = 2, `REPORT_TIMEOUT_MS` = 300 s). The AI service pushes progress stages to Express; the page polls. Sessions interrupted by a restart are marked failed and can be retried. 30 new analyses per hour per user | 🔄 Proposed in Phase 9, awaiting approval |
-| D25 | Confidence scoring | Computed from evidence, not the model's opinion: confidence = 0.35 relevance + 0.15 trust + 0.15 model match + 0.15 error-code support + 0.20 citation coverage (≤ 0.2 when evidence is insufficient); evidence quality = 0.5 relevance + 0.25 trust + 0.25 model match; ≥ 0.7 high, ≥ 0.45 medium | 🔄 Proposed in Phase 9, awaiting approval |
-| D26 | Citation validation | Unknown source ids are removed; "confirmed"/"inferred" items left without a valid citation become "requires verification"; quotes not found verbatim in their source are replaced by the closest real sentence; evidence labels written into text are stripped. Counts are stored with each report | 🔄 Proposed in Phase 9, awaiting approval |
-| D27 | Gemini call settings | temperature 0.2, thinking budget 1,024 tokens (2.5 models), 120 s timeout, 3 attempts across `GEMINI_MODEL` + fallbacks with back-off; tests can never call the real API | 🔄 Proposed in Phase 9, awaiting approval |
-| D28 | Report assembly | The model fills only the narrative sections (summary, code analysis, causes, steps, actions, evidence quotes, safety, rationale). Machine details, symptoms, numbered sources and scores are added by code, so they cannot be altered or invented | 🔄 Proposed in Phase 9, awaiting approval |
+| D24 | Report execution | `POST /api/troubleshooting` returns 202 and the analysis runs in an in-process background queue (max `MAX_CONCURRENT_REPORTS` = 2, `REPORT_TIMEOUT_MS` = 300 s). The AI service pushes progress stages to Express; the page polls. Sessions interrupted by a restart are marked failed and can be retried. 30 new analyses per hour per user; plus a configurable `DAILY_REPORT_LIMIT` (see D27) | ✅ Approved (2026-12-01) |
+| D25 | Confidence scoring | Computed from evidence, not the model's opinion: confidence = 0.35 relevance + 0.15 trust + 0.15 model match + 0.15 error-code support + 0.20 citation coverage (≤ 0.2 when evidence is insufficient); evidence quality = 0.5 relevance + 0.25 trust + 0.25 model match; ≥ 0.7 high, ≥ 0.45 medium. **Approved with changes:** High also requires relevance ≥ 0.50 (`HIGH_MIN_RELEVANCE`), otherwise Medium; every signal is clamped to 0–1 (reranker sigmoid scores are already 0–1; relevance counts as 0 when the reranker could not run); all weights and thresholds are env settings, validated to sum to 1; the score is presented as an evidence-quality estimate, not a calibrated probability (report rationale, results page, README) | ✅ Approved with changes (2026-12-01) |
+| D26 | Citation validation | Unknown source ids are removed; "confirmed"/"inferred" items left without a valid citation become "requires verification"; quotes not found verbatim in their source are replaced by the closest real sentence; evidence labels written into text are stripped. Counts are stored with each report | ✅ Approved (2026-12-01) |
+| D27 | Gemini call settings | temperature 0.2, 3 attempts across `GEMINI_MODEL` + fallbacks with back-off; tests can never call the real API. **Approved with changes:** 60 s per-call timeout (`GEMINI_TIMEOUT`); 1,024-token thinking budget on the primary model only; `gemini-3.5-flash-lite` kept as third fallback (availability verified: `models.get` + a 9-token test call); daily-quota exhaustion (429 "PerDay") marks the model unusable until the Pacific-midnight reset and switches at once, while per-minute limits wait for the server's Retry-After/retryDelay if ≤ 20 s (`GEMINI_MAX_RETRY_WAIT`) or switch model; whole-job deadline 270 s (`REPORT_DEADLINE_SECONDS`, below Express's 300 s) with web discovery limited to 90 s and abandoned when late, and every call's timeout capped by the remaining time (the HTTP timeout cancels the request); `DAILY_REPORT_LIMIT` (server, default 20, 0 = off) counts new and retried analyses per Pacific day with an atomic MongoDB counter and returns 429 when reached | ✅ Approved with changes (2026-12-01) |
+| D28 | Report assembly | The model fills only the narrative sections (summary, code analysis, causes, steps, actions, evidence quotes, safety, rationale). Machine details, symptoms, numbered sources and scores are added by code, so they cannot be altered or invented | ✅ Approved (2026-12-01) |
 
 ---
 
@@ -648,7 +649,8 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 
 | Risk / Constraint | Impact | Mitigation |
 | ----------------- | ------ | ---------- |
-| Gemini free-tier rate limits | Requests may be throttled during testing | Retry/back-off with fallback models, max 2 concurrent reports, 30 analyses/hour/user; a failed analysis can be retried from the page |
+| Gemini free-tier rate limits | Requests may be throttled during testing; free daily quotas are small and Google changes them without notice | Quota-aware retries (Retry-After respected, exhausted models skipped until the reset), fallback models, max 2 concurrent reports, 30 analyses/hour/user, configurable `DAILY_REPORT_LIMIT`; clear messages for daily-quota and timeout failures; a failed analysis can be retried. Check current limits at aistudio.google.com/rate-limit |
+| Confidence read as a probability | Users may over-trust a High score | Labelled as an evidence-quality estimate on every report; High requires relevance ≥ 0.50 |
 | Report latency (20–90 s: web search + one Gemini call) | Users wait for results | Background processing with live progress stages; results saved even if the page is closed |
 | Tavily free-tier monthly credit limit | Web search may run out | Query budget per request, result caching, KB-first option |
 | CPU-only inference for BGE + reranker | Slower ingestion and retrieval: the cross-encoder costs ~0.4 s per passage, so full retrieval takes ~4 s | Batch embedding, rerank only the top 10 fused candidates, load models once; ONNX/quantisation as a later option |
@@ -684,3 +686,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-29 | Phase 8 complete: Tavily discovery with credit protection, polite robots-respecting fetcher, Trafilatura/PyMuPDF extraction, source trust classification, model verification (incl. sibling-model rejection), in-memory web scoring fused into hybrid retrieval, caching and de-duplication, `/internal/search/web` and `includeWeb`. Found and fixed: a test could reach the real Tavily key (3 credits spent; now impossible), junk domains wasting the fetch budget, PDFs served as generic binaries, failures cached too long. Verified: pytest 156/156, live checks on 4 machines; 13 credits used in total |
 | 2026-11-29 | Phase 8 and decisions D19–D23 approved; Phase 8 merged into `main`. Phase 9 on hold until the owner starts it |
 | 2026-12-01 | Phase 9 complete: Gemini structured generation with retries/fallbacks, grounded prompt with safety rules and prompt-injection fencing, citation validation, evidence-based confidence scoring, `/internal/report` pipeline with parallel web search and progress callbacks, Express background runner (`/api/troubleshooting` create/list/get/retry), New Troubleshooting and Results pages. Found and fixed: a test could call the real Gemini API (blocked), evidence labels leaking into safety text, stale form error banner, an outdated 501 check that spent a Gemini call. Verified: pytest 172, verify:troubleshooting 37/37, browser 38/38, verify:auth/machines/ai/documents unchanged |
+| 2026-12-01 | D24, D26, D28 approved; D25 and D27 approved with changes, now implemented on the Phase 9 branch: High-confidence relevance gate (≥ 0.50), clamped signals, configurable weights/thresholds, "evidence-quality estimate" wording; 60 s Gemini calls, thinking budget on the primary only, daily-quota vs per-minute handling with Retry-After, 270 s job deadline with a 90 s web budget, configurable `DAILY_REPORT_LIMIT` (atomic per-Pacific-day counter, usage shown on the form), 429 and timeout messages. Found and fixed during testing: the slot-release function ignored its day argument. Verified: pytest 185, verify:report-limit 13/13, verify:troubleshooting 37/37, browser 44/44, earlier suites unchanged. Not merged into `main` |
