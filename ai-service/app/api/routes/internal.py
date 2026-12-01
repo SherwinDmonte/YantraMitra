@@ -1,14 +1,13 @@
 """Internal endpoints called only by the Express backend.
 
-Every route here requires the X-Internal-API-Key header. In Phase 5 the request /
-response contracts are final and validated, but most handlers return 501 until
-their phase implements them.
+Every route here requires the X-Internal-API-Key header. Request bodies are
+validated against the Pydantic contracts (unknown fields are rejected).
 """
 
 from fastapi import APIRouter, Depends, Path, Query
 
 from app.core.config import get_settings
-from app.core.errors import NotImplementedYet, ServiceError
+from app.core.errors import ServiceError
 from app.core.security import require_internal_key
 from app.rag import vector_store
 from app.rag.embeddings import embedder
@@ -32,6 +31,7 @@ from app.schemas.retrieval import (
     RetrievalResponse,
 )
 from app.schemas.web import WebSearchRequest, WebSearchResponse
+from app.services import chat as chat_service
 from app.services import gemini, retrieval
 from app.services import report as report_service
 from app.services.ingestion import ingestion_service
@@ -309,6 +309,16 @@ def generate_report(body: ReportRequest) -> ReportResponse:
     return ReportResponse(report=report_service.generate_report(body))
 
 
-@router.post("/generate", tags=["generation"], response_model=GenerateResponse)
-def generate_answer(_body: GenerateRequest) -> GenerateResponse:
-    raise NotImplementedYet("Follow-up answer generation", 10)
+@router.post(
+    "/generate",
+    tags=["generation"],
+    response_model=GenerateResponse,
+    response_model_exclude_none=True,
+    summary="Answer a follow-up question inside a troubleshooting session",
+)
+def generate_answer(body: GenerateRequest) -> GenerateResponse:
+    """Query rewrite -> retrieval (+ optional web) -> Gemini -> citation validation.
+
+    Uses the session's pinned context and the most recent turns; takes ~5-40 s.
+    """
+    return chat_service.answer(body)

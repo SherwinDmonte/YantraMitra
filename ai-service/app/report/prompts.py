@@ -81,13 +81,7 @@ def _pages(chunk: EvidenceChunk) -> str:
     return f", page {start}" if not end or end == start else f", pages {start}-{end}"
 
 
-def build_user_message(
-    machine: MachineContext,
-    problem: str,
-    symptoms: list[str],
-    error_code: str | None,
-    sources: list[tuple[str, EvidenceChunk]],
-) -> str:
+def machine_lines(machine: MachineContext) -> list[str]:
     lines = ["MACHINE"]
     category = machine.custom_category or machine.category.value.replace("_", " ")
     lines.append(f"- Type: {category}")
@@ -99,25 +93,43 @@ def build_user_message(
         lines.append(f"- Age: {machine.age_years:g} years")
     if machine.operating_conditions:
         lines.append(f"- Operating conditions: {machine.operating_conditions}")
+    return lines
 
-    lines += ["", "REPORTED PROBLEM"]
-    lines.append(f"- Error / alarm code: {error_code or 'none reported'}")
-    lines.append(f"- Description: {problem}")
-    if symptoms:
-        lines.append("- Symptoms: " + "; ".join(symptoms))
 
-    lines += ["", "SOURCES"]
+def source_lines(sources: list[tuple[str, EvidenceChunk]], none_found: str) -> list[str]:
+    """The SOURCES block: each passage fenced in <source> tags (untrusted text)."""
+    lines = ["SOURCES"]
     if not sources:
-        lines.append(
-            "No relevant documentation was found in the user's documents or on the web. "
-            "Follow grounding rule 5."
-        )
+        lines.append(none_found)
     for source_id, chunk in sources:
         src = chunk.source
         where = f"{_pages(chunk)}" + (f', section "{src.section}"' if src.section else "")
         url = f"\nURL: {src.url}" if src.url else ""
         header = f'[{source_id}] {source_label(chunk)}: "{src.title}"{where}{url}'
         lines.append(f'<source id="{source_id}">\n{header}\n{chunk.text.strip()}\n</source>')
+    return lines
+
+
+def build_user_message(
+    machine: MachineContext,
+    problem: str,
+    symptoms: list[str],
+    error_code: str | None,
+    sources: list[tuple[str, EvidenceChunk]],
+) -> str:
+    lines = machine_lines(machine)
+    lines += ["", "REPORTED PROBLEM"]
+    lines.append(f"- Error / alarm code: {error_code or 'none reported'}")
+    lines.append(f"- Description: {problem}")
+    if symptoms:
+        lines.append("- Symptoms: " + "; ".join(symptoms))
+
+    lines.append("")
+    lines += source_lines(
+        sources,
+        "No relevant documentation was found in the user's documents or on the web. "
+        "Follow grounding rule 5.",
+    )
     lines += [
         "",
         "TASK",

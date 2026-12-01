@@ -1,11 +1,14 @@
-import { FileText, History, MessageSquareText, Settings, User } from 'lucide-react';
+import { FileText, Settings, User } from 'lucide-react';
 import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from './components/layout/AppLayout';
+import AssistantPage from './pages/assistant/AssistantPage';
+import ChatPage from './pages/assistant/ChatPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/documents/DocumentsPage';
+import HistoryPage from './pages/history/HistoryPage';
 import KnowledgeBasePage from './pages/documents/KnowledgeBasePage';
 import LandingPage from './pages/LandingPage';
 import MachineDetailPage from './pages/machines/MachineDetailPage';
@@ -19,21 +22,6 @@ import { PATHS } from './routes/paths';
 
 /** Pages built in later phases (title, description, phase). */
 const UPCOMING = [
-  {
-    path: PATHS.assistant,
-    title: 'AI Assistant',
-    icon: MessageSquareText,
-    phase: 10,
-    description: 'Continue a troubleshooting session with follow-up questions.',
-  },
-  { path: PATHS.assistantSession(), title: 'AI Assistant', icon: MessageSquareText, phase: 10 },
-  {
-    path: PATHS.history,
-    title: 'Troubleshooting History',
-    icon: History,
-    phase: 10,
-    description: 'All previous sessions and reports.',
-  },
   { path: PATHS.reportDetails(), title: 'Report Details', icon: FileText, phase: 11 },
   { path: PATHS.profile, title: 'Profile', icon: User, phase: 11 },
   { path: PATHS.settings, title: 'Settings', icon: Settings, phase: 11 },
@@ -58,6 +46,9 @@ export default function App() {
           <Route path={PATHS.documents} element={<DocumentsPage />} />
           <Route path={PATHS.newTroubleshooting} element={<NewTroubleshootingPage />} />
           <Route path={PATHS.troubleshootingResult()} element={<TroubleshootingResultPage />} />
+          <Route path={PATHS.assistant} element={<AssistantPage />} />
+          <Route path={PATHS.assistantSession()} element={<ChatPage />} />
+          <Route path={PATHS.history} element={<HistoryPage />} />
           {UPCOMING.map(({ path, ...page }) => (
             <Route key={path} path={path} element={<PlaceholderPage {...page} />} />
           ))}

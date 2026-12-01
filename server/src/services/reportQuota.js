@@ -12,26 +12,37 @@ const PACIFIC_DAY = new Intl.DateTimeFormat('en-CA', {
 /** Today's date (YYYY-MM-DD) in US Pacific time, when Gemini daily quotas reset. */
 export const pacificDay = (date = new Date()) => PACIFIC_DAY.format(date);
 
-/** Analyses started today and the configured limit (0 = unlimited). */
-export async function reportUsage(limit = config.aiService.dailyReportLimit, day = pacificDay()) {
+/** What is counted: analyses (reports) and follow-up chat answers. */
+const KINDS = {
+  reports: {
+    limit: () => config.aiService.dailyReportLimit,
+    noun: 'analyses',
+    setting: 'DAILY_REPORT_LIMIT',
+  },
+  chats: {
+    limit: () => config.aiService.dailyChatLimit,
+    noun: 'chat answers',
+    setting: 'DAILY_CHAT_LIMIT',
+  },
+};
+
+/** Used today and the configured limit (0 = unlimited) for one kind. */
+export async function usageOf(kind, limit = KINDS[kind].limit(), day = pacificDay()) {
   const usage = await DailyUsage.findOne({ day }).lean();
-  const used = usage?.reports ?? 0;
+  const used = usage?.[kind] ?? 0;
   return { used, limit, remaining: limit ? Math.max(0, limit - used) : null, day };
 }
 
 /**
- * Count one analysis against today's DAILY_REPORT_LIMIT, or throw 429 if it is used up.
+ * Count one unit of `kind` against today's limit, or throw 429 if it is used up.
  * Atomic: the conditional increment and the unique `day` index prevent over-counting.
  */
-export async function reserveReportSlot(
-  limit = config.aiService.dailyReportLimit,
-  day = pacificDay(),
-) {
+export async function reserveSlot(kind, limit = KINDS[kind].limit(), day = pacificDay()) {
   if (!limit) return;
   try {
     const updated = await DailyUsage.findOneAndUpdate(
-      { day, reports: { $lt: limit } },
-      { $inc: { reports: 1 } },
+      { day, [kind]: { $not: { $gte: limit } } }, // also matches a missing field
+      { $inc: { [kind]: 1 } },
       { upsert: true, returnDocument: 'after' },
     );
     if (updated) return;
@@ -39,19 +50,22 @@ export async function reserveReportSlot(
     // The upsert tried to insert a second document for `day`: the limit is reached.
     if (err?.code !== 11000) throw err;
   }
+  const { noun, setting } = KINDS[kind];
   throw new ApiError(
     429,
-    `The daily limit of ${limit} analyses has been reached (it protects the free Gemini ` +
-      'quota). It resets at midnight US Pacific time; the limit can be changed with ' +
-      'DAILY_REPORT_LIMIT in server/.env.',
+    `The daily limit of ${limit} ${noun} has been reached (it protects the free Gemini ` +
+      `quota). It resets at midnight US Pacific time; the limit can be changed with ` +
+      `${setting} in server/.env.`,
   );
 }
 
-/** Give a slot back when an analysis could not be started after reserving it. */
-export async function releaseReportSlot(
-  limit = config.aiService.dailyReportLimit,
-  day = pacificDay(),
-) {
+/** Give a slot back when the work could not be done after reserving it. */
+export async function releaseSlot(kind, limit = KINDS[kind].limit(), day = pacificDay()) {
   if (!limit) return;
-  await DailyUsage.updateOne({ day, reports: { $gt: 0 } }, { $inc: { reports: -1 } });
+  await DailyUsage.updateOne({ day, [kind]: { $gt: 0 } }, { $inc: { [kind]: -1 } });
 }
+
+// Analyses (Phase 9 names, kept for existing callers).
+export const reportUsage = (limit, day) => usageOf('reports', limit, day);
+export const reserveReportSlot = (limit, day) => reserveSlot('reports', limit, day);
+export const releaseReportSlot = (limit, day) => releaseSlot('reports', limit, day);

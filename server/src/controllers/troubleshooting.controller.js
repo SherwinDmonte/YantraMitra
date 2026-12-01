@@ -8,6 +8,7 @@ import { releaseReportSlot, reportUsage, reserveReportSlot } from '../services/r
 import { enqueue } from '../services/troubleshootingRunner.js';
 import ApiError from '../utils/ApiError.js';
 import { findOwnedOr404 } from '../utils/ownership.js';
+import { normalizeErrorCode } from '../utils/errorCode.js';
 import { escapeRegex, paginationMeta } from '../utils/query.js';
 import { sendSuccess } from '../utils/response.js';
 
@@ -20,6 +21,12 @@ const STAGE_MESSAGES = {
   validating: 'Checking citations and scoring confidence',
   saving: 'Saving the report',
   done: 'Report ready',
+};
+
+const SORTS = {
+  newest: { createdAt: -1 },
+  oldest: { createdAt: 1 },
+  activity: { lastActivityAt: -1 },
 };
 
 function buildTitle(errorCode, problem) {
@@ -105,10 +112,27 @@ export async function getUsage(req, res) {
 
 /** GET /api/troubleshooting?page&limit&status&machineId&search&sort */
 export async function listSessions(req, res) {
-  const { page, limit, status, machineId, search, sort } = req.validated.query;
+  const { page, limit, status, machineId, search, category, errorCode, from, to, sort } =
+    req.validated.query;
   const filter = { owner: req.user._id };
   if (status) filter.status = status;
   if (machineId) filter.machine = machineId;
+  if (category) filter['machineSnapshot.category'] = category;
+  if (errorCode) {
+    // Matches however the code was typed: "e-012", "E 012" and "E012" are the same.
+    const key = normalizeErrorCode(errorCode);
+    if (key) filter.errorCodeNormalized = new RegExp(escapeRegex(key));
+  }
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) filter.createdAt.$gte = from;
+    if (to) {
+      // A date without a time means "until the end of that day".
+      const end = new Date(to);
+      if (end.getUTCHours() === 0 && end.getUTCMinutes() === 0) end.setUTCHours(23, 59, 59, 999);
+      filter.createdAt.$lte = end;
+    }
+  }
   if (search) {
     const rx = new RegExp(escapeRegex(search), 'i');
     filter.$or = [
@@ -122,7 +146,7 @@ export async function listSessions(req, res) {
 
   const [sessions, total] = await Promise.all([
     TroubleshootingSession.find(filter)
-      .sort({ createdAt: sort === 'oldest' ? 1 : -1 })
+      .sort(SORTS[sort])
       .skip((page - 1) * limit)
       .limit(limit)
       .select('-documents')

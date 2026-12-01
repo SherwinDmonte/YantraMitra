@@ -19,7 +19,7 @@ import aiClient from './aiClient.js';
 const queue = [];
 let running = 0;
 
-const FRIENDLY_ERRORS = {
+export const FRIENDLY_ERRORS = {
   ai_unreachable: 'The AI service is not running. Start it and retry.',
   ai_timeout: 'The analysis took too long and was stopped. Please retry.',
   llm_unavailable: 'The AI model is busy right now (free-tier limits). Please retry in a minute.',

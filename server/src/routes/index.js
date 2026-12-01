@@ -4,6 +4,7 @@ import { dbStatus } from '../config/db.js';
 import config from '../config/env.js';
 import aiClient from '../services/aiClient.js';
 import authRoutes from './auth.routes.js';
+import chatRoutes from './chat.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import documentRoutes from './document.routes.js';
 import internalRoutes from './internal.routes.js';
@@ -35,6 +36,7 @@ router.use('/dashboard', dashboardRoutes);
 router.use('/system', systemRoutes);
 router.use('/documents', documentRoutes);
 router.use('/troubleshooting', troubleshootingRoutes);
+router.use('/chat', chatRoutes);
 // Called by the AI service only (internal API key).
 router.use('/internal', internalRoutes);
 

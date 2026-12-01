@@ -15,6 +15,10 @@ const citationSchema = new Schema(
     pageStart: { type: Number, min: 0 },
     pageEnd: { type: Number, min: 0 },
     isOfficial: { type: Boolean, default: false },
+    // Web sources: official | known_technical | third_party | forum
+    sourceClass: { type: String, maxlength: 30 },
+    // Short preview of the cited passage (shown in the source preview).
+    excerpt: { type: String, maxlength: 1000 },
   },
   { _id: false },
 );
@@ -26,6 +30,9 @@ const chatMessageSchema = new Schema(
     role: { type: String, enum: CHAT_ROLES, required: true },
     content: { type: String, required: true, maxlength: 20000 },
     citations: { type: [citationSchema], default: [] },
+    // Assistant answers: the documentation did not cover the question.
+    insufficientEvidence: { type: Boolean },
+    safetyNote: { type: String, maxlength: 2000 },
     // Retrieval details for the turn (query rewrite, scores, timings).
     retrieval: { type: Schema.Types.Mixed },
   },

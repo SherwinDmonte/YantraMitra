@@ -2,8 +2,8 @@ import pytest
 
 from tests.conftest import MACHINE
 
-# (method, path, valid body, phase) for every internal endpoint. Endpoints of phases
-# already built are only used for the authentication checks.
+# (method, path, valid body, phase) for every internal endpoint, used for the
+# authentication checks (every endpoint is implemented since Phase 10).
 STUBS = [
     (
         "post",
@@ -68,15 +68,6 @@ def test_internal_routes_require_key(client, method, path, body, _phase):
 def test_internal_routes_reject_wrong_key(client, method, path, body, _phase):
     response = _call(client, method, path, body, {"X-Internal-API-Key": "x" * 40})
     assert response.status_code == 401
-
-
-@pytest.mark.parametrize("method,path,body,phase", [s for s in STUBS if s[3] > 9])
-def test_stubs_validate_then_return_501(client, auth, method, path, body, phase):
-    response = _call(client, method, path, body, auth)
-    assert response.status_code == 501, response.text
-    error = response.json()["error"]
-    assert error["code"] == "not_implemented"
-    assert error["details"] == {"phase": phase}
 
 
 def test_validation_errors_are_reported_per_field(client, auth):

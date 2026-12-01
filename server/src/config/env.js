@@ -48,6 +48,10 @@ const envSchema = z.object({
   MAX_CONCURRENT_REPORTS: z.coerce.number().int().min(1).max(10).default(2),
   // Analyses started per day (US Pacific day, when Gemini quotas reset); 0 = no limit.
   DAILY_REPORT_LIMIT: z.coerce.number().int().min(0).default(20),
+  // Follow-up chat answers per day (each is one Gemini request); 0 = no limit.
+  DAILY_CHAT_LIMIT: z.coerce.number().int().min(0).default(60),
+  // One chat answer: retrieval + optional web + one model call (AI deadline is 90 s).
+  CHAT_TIMEOUT_MS: z.coerce.number().int().min(10000).default(120000),
 
   UPLOAD_DIR: z.string().default('../storage/uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(25),
@@ -81,6 +85,8 @@ const config = Object.freeze({
     reportTimeoutMs: env.REPORT_TIMEOUT_MS,
     maxConcurrentReports: env.MAX_CONCURRENT_REPORTS,
     dailyReportLimit: env.DAILY_REPORT_LIMIT,
+    dailyChatLimit: env.DAILY_CHAT_LIMIT,
+    chatTimeoutMs: env.CHAT_TIMEOUT_MS,
   },
   uploads: { dir: path.resolve(SERVER_DIR, env.UPLOAD_DIR), maxMb: env.MAX_UPLOAD_MB },
 });

@@ -8,6 +8,8 @@ calls in total. Failures are classified, because they need different handling:
 - per-minute rate limit (other 429 / RESOURCE_EXHAUSTED) -> wait for the server's
   Retry-After / retryDelay if it is short (<= GEMINI_MAX_RETRY_WAIT) and retry the same
   model; otherwise switch model at once
+- model not found / retired (404 NOT_FOUND)               -> that model is skipped for the
+  life of the process (Google retires models, e.g. "no longer available to new users")
 - overloaded / server error / timeout / unparseable output -> short back-off, next model
 - anything else (e.g. invalid key) -> fail fast
 
@@ -31,6 +33,9 @@ from app.core.logging import get_logger
 log = get_logger("llm")
 
 _RATE = ("429", "RESOURCE_EXHAUSTED", "rate limit", "Rate limit", "quota", "Quota")
+_MODEL_GONE = re.compile(
+    r"NOT_FOUND|ModelNotFound|no longer available|is not found for API version", re.IGNORECASE
+)
 _DAILY = re.compile(r"PerDay|per[ _-]?day|daily", re.IGNORECASE)
 _TRANSIENT = (
     "503", "500", "502", "504", "UNAVAILABLE", "overloaded", "high demand", "INTERNAL",
@@ -45,6 +50,8 @@ _MIN_CALL_SECONDS = 5  # no point starting a call with less time than this left
 
 # model -> UTC time when its daily quota resets
 _exhausted: dict[str, datetime] = {}
+# models Google reports as not found / retired (skipped until the service restarts)
+_unavailable: set[str] = set()
 _exhausted_lock = threading.Lock()
 
 
@@ -59,7 +66,7 @@ class Generation:
 
 @dataclass
 class Failure:
-    kind: str  # daily_quota | rate_limited | transient | bad_output | fatal
+    kind: str  # daily_quota | rate_limited | model_unavailable | transient | bad_output | fatal
     retry_after: float | None = None
 
 
@@ -88,6 +95,8 @@ def classify(exc: BaseException) -> Failure:
         if match:
             retry_after = float(match.group(1))
             break
+    if _MODEL_GONE.search(text):
+        return Failure("model_unavailable")
     if any(marker in text for marker in _RATE):
         if _DAILY.search(text):
             return Failure("daily_quota", retry_after)
@@ -120,9 +129,20 @@ def is_exhausted(model: str, now: datetime | None = None) -> bool:
         return until is not None
 
 
+def mark_unavailable(model: str) -> None:
+    with _exhausted_lock:
+        _unavailable.add(model)
+
+
+def is_unavailable(model: str) -> bool:
+    with _exhausted_lock:
+        return model in _unavailable
+
+
 def reset_quota_state() -> None:
     with _exhausted_lock:
         _exhausted.clear()
+        _unavailable.clear()
 
 
 def model_kwargs(model: str, primary: bool, timeout: float) -> dict:
@@ -166,13 +186,20 @@ def generate(
 
     primary = settings.gemini_model
     chain = [m for m in dict.fromkeys([primary, *settings.gemini_fallback_models])]
-    available = [m for m in chain if not is_exhausted(m)]
-    if not available:
+    available = [m for m in chain if not is_exhausted(m) and not is_unavailable(m)]
+    if not available and any(is_exhausted(m) for m in chain):
         raise ServiceError(
             429,
             "daily_quota_exhausted",
             "The free Gemini daily quota is used up for all configured models; "
             "it resets at midnight Pacific time",
+        )
+    if not available:
+        raise ServiceError(
+            503,
+            "llm_unavailable",
+            "None of the configured Gemini models is available; check GEMINI_MODEL and "
+            "GEMINI_FALLBACK_MODELS",
         )
 
     started = time.perf_counter()
@@ -223,6 +250,11 @@ def generate(
                 mark_exhausted(model)
                 index += 1  # switch at once; waiting would not help today
                 continue
+            if failure.kind == "model_unavailable":
+                mark_unavailable(model)
+                log.warning("Gemini model %s is not available; skipping it from now on", model)
+                index += 1
+                continue
             remaining = deadline - time.monotonic()
             if failure.kind == "rate_limited":
                 wait = failure.retry_after if failure.retry_after is not None else 2.0
@@ -235,7 +267,9 @@ def generate(
             time.sleep(max(0.0, min(2 ** (attempts - 1), 8, remaining - _MIN_CALL_SECONDS)))
             index = min(index + 1, len(available) - 1)
 
-    if all(is_exhausted(m) for m in chain):
+    if all(is_exhausted(m) or is_unavailable(m) for m in chain) and any(
+        is_exhausted(m) for m in chain
+    ):
         raise ServiceError(
             429,
             "daily_quota_exhausted",

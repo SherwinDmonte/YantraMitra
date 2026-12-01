@@ -72,6 +72,14 @@ used up are skipped until the reset. `DAILY_REPORT_LIMIT` in `server/.env` (defa
 caps the analyses started per day.
 End-to-end check (AI service running): `npm run verify:troubleshooting` from `server/`.
 
+Once a report is ready, **Ask a follow-up** opens the AI Assistant for that session. Each question is
+answered from your documents for that machine (optionally also official documentation online),
+with its own numbered, previewable sources. The machine, the original problem and the report
+summary are sent with every question, plus the last few turns, so vague follow-ups such as
+"how do I check it?" stay in context. `DAILY_CHAT_LIMIT` in `server/.env` (default 60, 0 = off)
+caps answers per day. **History** lists every session with filters for machine, category, error
+code, status and date. End-to-end check: `npm run verify:chat` from `server/`.
+
 | Service | URL |
 | ------- | --- |
 | Frontend | http://localhost:5173 |

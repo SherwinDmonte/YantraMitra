@@ -68,7 +68,11 @@ export const listTroubleshootingQuerySchema = z.object({
   status: z.enum(SESSION_STATUSES).optional(),
   machineId: objectId('machine id').optional(),
   search: z.string().trim().max(100).optional(),
-  sort: z.enum(['newest', 'oldest']).default('newest'),
+  category: z.enum(MACHINE_CATEGORIES).optional(),
+  errorCode: z.string().trim().max(50).optional(),
+  from: z.coerce.date({ error: 'Invalid start date' }).optional(),
+  to: z.coerce.date({ error: 'Invalid end date' }).optional(),
+  sort: z.enum(['newest', 'oldest', 'activity']).default('newest'),
 });
 
 export const sessionIdParamSchema = z.object({ id: objectId('session id') });

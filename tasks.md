@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 9 approved and merged into `main` (2026-12-01); Phase 10 on hold until the owner starts it |
-| **Last completed task** | 9.6.4: Phase 9 approved and merged into `main` |
-| **Next task** | Phase 10 task 10.1.1, when the owner starts Phase 10 |
+| **Current phase** | Phase 10 approved and merged into `main` (2026-12-01); Phase 11 on hold until the owner starts it |
+| **Last completed task** | 10.3.2: Phase 10 approved and merged into `main` |
+| **Next task** | Phase 11 task 11.1.1, when the owner starts Phase 11 |
 | **Last updated** | 2026-12-01 |
 
 ### Phase Overview
@@ -50,7 +50,7 @@
 | 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ✅ Completed & approved (merged into `main`) |
 | 8 | Live Web RAG (Tavily Discovery & Extraction) | ✅ Completed & approved (merged into `main`) |
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ✅ Completed & approved (merged into `main`) |
-| 10 | Conversational Troubleshooting (Chat) & History | ⬜ Pending |
+| 10 | Conversational Troubleshooting (Chat) & History | ✅ Completed & approved (merged into `main`) |
 | 11 | Reports, PDF Export, Feedback, Profile & Settings | ⬜ Pending |
 | 12 | UI/UX Polish, Testing & Quality Assurance | ⬜ Pending |
 | 13 | Documentation & GitHub Showcase | ⬜ Pending |
@@ -502,21 +502,21 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** Context-aware follow-up conversations inside a troubleshooting session.
 
 #### 10.1 Backend
-- ⬜ **10.1.1** `POST /api/chat`: message within a session (machine context + report summary + recent turns)
-- ⬜ **10.1.2** `GET /api/chat/:sessionId`: full conversation
-- ⬜ **10.1.3** Follow-up query rewriting (resolve "it", "that error", etc. into a standalone query) before retrieval
-- ⬜ **10.1.4** Per-turn retrieval with citations; conversation-memory window / summarisation to control token usage
-- ⬜ **10.1.5** Persist `ChatMessage` documents with citations
+- ✅ **10.1.1** `POST /api/chat`: message within a session (machine context + report summary + recent turns): *synchronous (one model call), completed sessions only, one question at a time per session (409), 60 questions/hour/user, `DAILY_CHAT_LIMIT` (D31, D32)*
+- ✅ **10.1.2** `GET /api/chat/:sessionId`: full conversation: *plus the session's machine/report context and whether an answer is in progress; `GET /api/chat/usage`*
+- ✅ **10.1.3** Follow-up query rewriting (resolve "it", "that error", etc. into a standalone query) before retrieval: *rule-based, no extra model call: "that alarm" → session code, vague/referring questions borrow the previous topic, codes in the question win (D29)*
+- ✅ **10.1.4** Per-turn retrieval with citations; conversation-memory window / summarisation to control token usage: *fresh hybrid retrieval each turn (optional web), sources S1..Sn per answer, same citation validation as reports; pinned context + last 6 turns × 1,500 chars (D30, D34)*
+- ✅ **10.1.5** Persist `ChatMessage` documents with citations: *both turns saved only when the answer succeeds; citations keep document, pages, source class and a passage preview; insufficient-evidence flag, safety note, rewritten query and retrieval stats stored*
 
 #### 10.2 Frontend
-- ⬜ **10.2.1** AI Chat Assistant page: machine context header panel (not a generic chatbot look), message thread, citation chips, source preview
-- ⬜ **10.2.2** Start a new session / continue an existing session
-- ⬜ **10.2.3** Troubleshooting History page: list of sessions with filters (machine, category, error code, date), search, status
-- ⬜ **10.2.4** Loading/typing indicators, error retry
+- ✅ **10.2.1** AI Chat Assistant page: machine context header panel (not a generic chatbot look), message thread, citation chips, source preview: *dark machine panel with code, report confidence and details; chips and a per-answer source strip open a passage preview; safety notes and "not covered" warnings*
+- ✅ **10.2.2** Start a new session / continue an existing session: *Assistant page lists completed sessions by recent activity; "Ask a follow-up" on every report; new session → New Troubleshooting*
+- ✅ **10.2.3** Troubleshooting History page: list of sessions with filters (machine, category, error code, date), search, status: *filters live in the URL; error code matches however it is typed; sort by newest/oldest/activity; question count*
+- ✅ **10.2.4** Loading/typing indicators, error retry: *question shown at once with a typing indicator and elapsed time; failed questions keep their text with Retry/Edit; daily-limit state disables the input*
 
 #### 10.3 Verification
-- ⬜ **10.3.1** Multi-turn test verifying that machine context is preserved
-- ⬜ **10.3.2** Commit, push, update `tasks.md`, post the Phase 10 completion report
+- ✅ **10.3.1** Multi-turn test verifying that machine context is preserved: *pytest (4 turns, prompt and rewrite checked each turn) and `npm run verify:chat` 31/31 against real Gemini; browser 49/51 in the full run, the other 2 (a timing bug in the test, fixed) passed on a targeted re-run*
+- ✅ **10.3.2** Commit, push, update `tasks.md`, post the Phase 10 completion report: *pytest 204; verify: auth 22, machines 40, ai 13, documents 33, report-limit 13, troubleshooting 37, chat 31*
 
 ---
 
@@ -642,6 +642,12 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D26 | Citation validation | Unknown source ids are removed; "confirmed"/"inferred" items left without a valid citation become "requires verification"; quotes not found verbatim in their source are replaced by the closest real sentence; evidence labels written into text are stripped. Counts are stored with each report | ✅ Approved (2026-12-01) |
 | D27 | Gemini call settings | temperature 0.2, 3 attempts across `GEMINI_MODEL` + fallbacks with back-off; tests can never call the real API. **Approved with changes:** 60 s per-call timeout (`GEMINI_TIMEOUT`); 1,024-token thinking budget on the primary model only; `gemini-3.5-flash-lite` kept as third fallback (availability verified: `models.get` + a 9-token test call); daily-quota exhaustion (429 "PerDay") marks the model unusable until the Pacific-midnight reset and switches at once, while per-minute limits wait for the server's Retry-After/retryDelay if ≤ 20 s (`GEMINI_MAX_RETRY_WAIT`) or switch model; whole-job deadline 270 s (`REPORT_DEADLINE_SECONDS`, below Express's 300 s) with web discovery limited to 90 s and abandoned when late, and every call's timeout capped by the remaining time (the HTTP timeout cancels the request); `DAILY_REPORT_LIMIT` (server, default 20, 0 = off) counts new and retried analyses per Pacific day with an atomic MongoDB counter and returns 429 when reached | ✅ Approved with changes (2026-12-01) |
 | D28 | Report assembly | The model fills only the narrative sections (summary, code analysis, causes, steps, actions, evidence quotes, safety, rationale). Machine details, symptoms, numbered sources and scores are added by code, so they cannot be altered or invented | ✅ Approved (2026-12-01) |
+| D29 | Follow-up query rewriting | Rule-based instead of an extra Gemini call (which would halve the free daily quota): "that alarm/this code" → the session's code; a question that refers back or has < 4 content words gets the previous question (or the original problem) appended as context; codes written in the question win, otherwise the session code is used only for follow-ups. Machine names are never added (D14) | ✅ Approved (2026-12-01) |
+| D30 | Conversation memory | Pinned context (machine, original problem, report summary + top causes) on every turn plus the last `CHAT_HISTORY_TURNS` = 6 turns, each cut to 1,500 characters, with old [S#] markers removed. No LLM summarisation (it costs a model call); older turns stay stored and visible but are not sent | ✅ Approved (2026-12-01) |
+| D31 | Chat execution | `POST /api/chat` is synchronous (one model call, typically 2–15 s; AI deadline 90 s, Express `CHAT_TIMEOUT_MS` 120 s) instead of the report's background queue. Only completed sessions; one question at a time per session (409); the question and answer are saved together only when the answer succeeds, so a failure leaves nothing half-saved and the page offers Retry | ✅ Approved (2026-12-01) |
+| D32 | Chat limits | `DAILY_CHAT_LIMIT` (default 60/day, per US Pacific day, same atomic counter as `DAILY_REPORT_LIMIT`, 0 = off) and 60 questions/hour/user; web search per question is off by default (opt-in checkbox, at most 2 Tavily searches) | ✅ Approved (2026-12-01) |
+| D33 | Retired Gemini models | Found live: `gemini-2.5-flash-lite` now returns 404 "no longer available to new users" (the metadata check used in Phase 9 still lists it). A 404/NOT_FOUND model is now skipped for the rest of the process instead of failing the request, so the chain reaches `gemini-3.5-flash-lite`. Approved and applied: `gemini-2.5-flash-lite` removed from the default `GEMINI_FALLBACK_MODELS` and `.env.example` (the local `.env` does not override it), so the chain is now `gemini-2.5-flash` → `gemini-3.5-flash-lite` | ✅ Approved (2026-12-01) |
+| D34 | Chat citations | Each answer numbers its own sources S1..Sn; only ids supplied for that turn survive validation; stored citations carry the document, pages, source class and a 400-character passage preview shown in the source preview | ✅ Approved (2026-12-01) |
 
 ---
 
@@ -651,6 +657,8 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | ----------------- | ------ | ---------- |
 | Gemini free-tier rate limits | Requests may be throttled during testing; free daily quotas are small and Google changes them without notice | Quota-aware retries (Retry-After respected, exhausted models skipped until the reset), fallback models, max 2 concurrent reports, 30 analyses/hour/user, configurable `DAILY_REPORT_LIMIT`; clear messages for daily-quota and timeout failures; a failed analysis can be retried. Check current limits at aistudio.google.com/rate-limit |
 | Confidence read as a probability | Users may over-trust a High score | Labelled as an evidence-quality estimate on every report; High requires relevance ≥ 0.50 |
+| Gemini models retired or renamed by Google | A configured model stops working without notice (seen: `gemini-2.5-flash-lite`, 2026-12-01) | Retired models are skipped automatically (D33); keep at least two working models in `GEMINI_FALLBACK_MODELS`; `npm run verify:ai` checks the primary |
+| Chat memory limited to recent turns | Details from early in a long conversation are not sent to the model | Pinned report summary + last 6 turns (configurable); the full conversation stays stored and visible |
 | Report latency (20–90 s: web search + one Gemini call) | Users wait for results | Background processing with live progress stages; results saved even if the page is closed |
 | Tavily free-tier monthly credit limit | Web search may run out | Query budget per request, result caching, KB-first option |
 | CPU-only inference for BGE + reranker | Slower ingestion and retrieval: the cross-encoder costs ~0.4 s per passage, so full retrieval takes ~4 s | Batch embedding, rerank only the top 10 fused candidates, load models once; ONNX/quantisation as a later option |
@@ -688,3 +696,5 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-12-01 | Phase 9 complete: Gemini structured generation with retries/fallbacks, grounded prompt with safety rules and prompt-injection fencing, citation validation, evidence-based confidence scoring, `/internal/report` pipeline with parallel web search and progress callbacks, Express background runner (`/api/troubleshooting` create/list/get/retry), New Troubleshooting and Results pages. Found and fixed: a test could call the real Gemini API (blocked), evidence labels leaking into safety text, stale form error banner, an outdated 501 check that spent a Gemini call. Verified: pytest 172, verify:troubleshooting 37/37, browser 38/38, verify:auth/machines/ai/documents unchanged |
 | 2026-12-01 | D24, D26, D28 approved; D25 and D27 approved with changes, now implemented on the Phase 9 branch: High-confidence relevance gate (≥ 0.50), clamped signals, configurable weights/thresholds, "evidence-quality estimate" wording; 60 s Gemini calls, thinking budget on the primary only, daily-quota vs per-minute handling with Retry-After, 270 s job deadline with a 90 s web budget, configurable `DAILY_REPORT_LIMIT` (atomic per-Pacific-day counter, usage shown on the form), 429 and timeout messages. Found and fixed during testing: the slot-release function ignored its day argument. Verified: pytest 185, verify:report-limit 13/13, verify:troubleshooting 37/37, browser 44/44, earlier suites unchanged. Not merged into `main` |
 | 2026-12-01 | Phase 9 approved by the owner and merged into `main`. Phase 10 on hold until the owner starts it |
+| 2026-12-01 | Phase 10 complete: `/internal/generate` (rule-based follow-up rewriting, per-turn hybrid retrieval with optional web search, pinned context + 6-turn memory, citation validation, passage previews), Express `/api/chat` (+ usage, conversation), `DAILY_CHAT_LIMIT`, History filters (machine, category, error code, dates, activity sort), AI Assistant, chat and History pages, "Ask a follow-up" on reports. Found and fixed: `gemini-2.5-flash-lite` retired by Google (404) stopped the fallback chain (now skipped, D33); "this lathe" mistaken for a follow-up reference; source chips overflowing answer cards on mobile; chat errors said "report". Verified: pytest 204, verify:chat 31/31, browser 49/51 + 2 re-run after a test timing fix, all earlier verify suites pass |
+| 2026-12-01 | Phase 10 and decisions D29–D34 approved; D33 applied (`gemini-2.5-flash-lite` removed from the default fallback models); Phase 10 merged into `main`. Phase 11 on hold until the owner starts it |
