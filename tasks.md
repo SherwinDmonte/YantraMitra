@@ -32,9 +32,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 10 approved and merged into `main` (2026-12-01); Phase 11 on hold until the owner starts it |
-| **Last completed task** | 10.3.2: Phase 10 approved and merged into `main` |
-| **Next task** | Phase 11 task 11.1.1, when the owner starts Phase 11 |
+| **Current phase** | Phase 11: complete on `feature/phase-11-reports-settings`, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 11.4.2: Phase 11 verified, committed and pushed |
+| **Next task** | After approval: merge `feature/phase-11-reports-settings` → `main`; Phase 12 only when the owner starts it |
 | **Last updated** | 2026-12-01 |
 
 ### Phase Overview
@@ -51,7 +51,7 @@
 | 8 | Live Web RAG (Tavily Discovery & Extraction) | ✅ Completed & approved (merged into `main`) |
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ✅ Completed & approved (merged into `main`) |
 | 10 | Conversational Troubleshooting (Chat) & History | ✅ Completed & approved (merged into `main`) |
-| 11 | Reports, PDF Export, Feedback, Profile & Settings | ⬜ Pending |
+| 11 | Reports, PDF Export, Feedback, Profile & Settings | ✅ Completed (awaiting approval to merge) |
 | 12 | UI/UX Polish, Testing & Quality Assurance | ⬜ Pending |
 | 13 | Documentation & GitHub Showcase | ⬜ Pending |
 
@@ -450,7 +450,7 @@ Everything the project owner must do personally. Each item is also flagged insid
 #### 8.5 Caching & De-duplication
 - ✅ **8.5.1** Cache search results and extracted content in `WEB_CACHE_DIR` (keyed by query/URL, with TTL): *searches 7 days, content 30 days, rejections 24 h, temporary failures not cached (D20)*
 - ✅ **8.5.2** URL + content-hash de-duplication so the same document is never downloaded twice
-- ⏭ **8.5.3** Optional: persist verified, publicly accessible manuals into ChromaDB + BM25 (`source_type = web`), with owner approval in the UI: *deferred to Phase 11, where the approval UI is built (D23)*
+- ⏭ **8.5.3** Optional: persist verified, publicly accessible manuals into ChromaDB + BM25 (`source_type = web`), with owner approval in the UI: *deferred (D23); not built in Phase 11 - storing third-party manuals conflicts with the "link instead of storing" rule, so the owner is asked whether to drop it (web pages are already cached for 7 days)*
 
 #### 8.6 Verification
 - ✅ **8.6.1** Implement and test `/internal/search/web`: *pytest 156/156 (36 new web tests, fake Tavily + fake HTTP, no credits)*
@@ -525,22 +525,22 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** Complete report management, PDF download, a feedback loop, and user account pages.
 
 #### 11.1 Reports
-- ⬜ **11.1.1** `GET /api/reports` (pagination, filters) and `GET /api/reports/:id`
-- ⬜ **11.1.2** `GET /api/reports/:id/pdf`: professional PDF with all 11 sections, sources, and a disclaimer (library per Decision D5)
-- ⬜ **11.1.3** Report Details page: full report, source review, download PDF, link to chat
+- ✅ **11.1.1** `GET /api/reports` (pagination, filters) and `GET /api/reports/:id`: *filters: confidence, insufficient evidence, category, search, date range; the detail includes the session and the user's feedback*
+- ✅ **11.1.2** `GET /api/reports/:id/pdf`: professional PDF with all 11 sections, sources, and a disclaimer (library per Decision D5): *pdfkit, A4: title block with confidence strip and insufficient-evidence banner, numbered sections 1–11, boxed safety items, sources with class/pages/URL/retrieval date, estimate note, disclaimer, page numbers (D35)*
+- ✅ **11.1.3** Report Details page: full report, source review, download PDF, link to chat: *`/reports/:id`: full report, source review and generation details (model, prompt, time, source mix, citation checks), PDF download, chat link, feedback; PDF + details buttons also on the results page*
 
 #### 11.2 Feedback
-- ⬜ **11.2.1** `POST /api/feedback` (helpful / not helpful / incorrect diagnosis / missing documentation / incorrect source + comment)
-- ⬜ **11.2.2** Feedback widgets on reports and chat answers
-- ⬜ **11.2.3** Feedback summary on the dashboard (for evaluation)
+- ✅ **11.2.1** `POST /api/feedback` (helpful / not helpful / incorrect diagnosis / missing documentation / incorrect source + comment): *one feedback per user and target (report, chat answer, session), replaceable and withdrawable; ownership checked; questions cannot be rated (D36)*
+- ✅ **11.2.2** Feedback widgets on reports and chat answers: *thumbs up / thumbs down with problem type + optional comment on reports; compact version on every chat answer*
+- ✅ **11.2.3** Feedback summary on the dashboard (for evaluation): *helpful rate, count per type and target, latest problems with comments and links*
 
 #### 11.3 Profile & Settings
-- ⬜ **11.3.1** User Profile page (view/edit profile, change password)
-- ⬜ **11.3.2** Settings page (default web-search on/off, preferred machine categories, theme if implemented, data management such as deleting the account's documents)
+- ✅ **11.3.1** User Profile page (view/edit profile, change password): *edit name, job title, organisation (email read-only); change password with the live rule checklist; the new token replaces the old one*
+- ✅ **11.3.2** Settings page (default web-search on/off, preferred machine categories, theme if implemented, data management such as deleting the account's documents): *web-search default and preferred categories applied to the New Troubleshooting form and category pickers; delete all documents (incl. search index) or the whole history after typing DELETE; theme: light only (D37, D38)*
 
 #### 11.4 Verification
-- ⬜ **11.4.1** Generate and review PDFs for several reports
-- ⬜ **11.4.2** Commit, push, update `tasks.md`, post the Phase 11 completion report
+- ✅ **11.4.1** Generate and review PDFs for several reports: *3 real reports (manual + error code, no evidence, web sources) downloaded through the UI and reviewed page by page; all 11 sections, no unprintable characters*
+- ✅ **11.4.2** Commit, push, update `tasks.md`, post the Phase 11 completion report: *pytest 204; verify: reports 55 (new), auth 22, machines 40, ai 13, documents 33, report-limit 13, troubleshooting 37, chat 31; browser 49/49*
 
 ---
 
@@ -648,6 +648,10 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D32 | Chat limits | `DAILY_CHAT_LIMIT` (default 60/day, per US Pacific day, same atomic counter as `DAILY_REPORT_LIMIT`, 0 = off) and 60 questions/hour/user; web search per question is off by default (opt-in checkbox, at most 2 Tavily searches) | ✅ Approved (2026-12-01) |
 | D33 | Retired Gemini models | Found live: `gemini-2.5-flash-lite` now returns 404 "no longer available to new users" (the metadata check used in Phase 9 still lists it). A 404/NOT_FOUND model is now skipped for the rest of the process instead of failing the request, so the chain reaches `gemini-3.5-flash-lite`. Approved and applied: `gemini-2.5-flash-lite` removed from the default `GEMINI_FALLBACK_MODELS` and `.env.example` (the local `.env` does not override it), so the chain is now `gemini-2.5-flash` → `gemini-3.5-flash-lite` | ✅ Approved (2026-12-01) |
 | D34 | Chat citations | Each answer numbers its own sources S1..Sn; only ids supplied for that turn survive validation; stored citations carry the document, pages, source class and a 400-character passage preview shown in the source preview | ✅ Approved (2026-12-01) |
+| D35 | PDF text and fonts | Standard PDF fonts (Helvetica, no font files to ship). Symbols outside their character set are spelled out (≤ → <=, → → ->, Ω → ohm, ✓ → OK); other scripts (e.g. Hindi) would print as "?". Alternative if needed: bundle the free Noto Sans font (OFL, ~0.5 MB) | 🔄 Proposed in Phase 11, awaiting approval |
+| D36 | Feedback model | One feedback per user and target (report, chat answer or session); sending again replaces it, and it can be withdrawn. Types: helpful, not helpful, incorrect diagnosis, missing documentation, incorrect source, with an optional comment. The dashboard summary covers the signed-in user's own feedback | 🔄 Proposed in Phase 11, awaiting approval |
+| D37 | Data management | Settings can delete all documents (files, records and search-index entries) or the whole troubleshooting history (sessions, reports, chats, feedback); both need the user to type DELETE and are refused while something is still processing. Machines and the account are kept; account deletion and a dark theme are not implemented | 🔄 Proposed in Phase 11, awaiting approval |
+| D38 | Applying preferences | "Web search by default" sets the New Troubleshooting checkbox (follow-up questions keep web search off by default, D32); preferred categories are listed first in category pickers, and a single preferred category is pre-selected | 🔄 Proposed in Phase 11, awaiting approval |
 
 ---
 
@@ -659,6 +663,8 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | Confidence read as a probability | Users may over-trust a High score | Labelled as an evidence-quality estimate on every report; High requires relevance ≥ 0.50 |
 | Gemini models retired or renamed by Google | A configured model stops working without notice (seen: `gemini-2.5-flash-lite`, 2026-12-01) | Retired models are skipped automatically (D33); keep at least two working models in `GEMINI_FALLBACK_MODELS`; `npm run verify:ai` checks the primary |
 | Chat memory limited to recent turns | Details from early in a long conversation are not sent to the model | Pinned report summary + last 6 turns (configurable); the full conversation stays stored and visible |
+| First web lookup can exceed the 90 s web budget | Seen 2026-12-01: an Atlas Copco GA 30 lookup took 98.8 s, so its 4 accepted documents were dropped and the report said "insufficient evidence"; the retry (pages now cached) produced a high-confidence, cited report | Pages are cached for 7 days and retrying works; raising `REPORT_WEB_BUDGET_SECONDS` (e.g. to 150, still inside the 270 s deadline) is an option for the owner to decide |
+| Critical advisory in a dev-only dependency | `cross-spawn` 7.0.6 (via `eslint`, server) is flagged by `npm audit`; production dependencies have 0 vulnerabilities | Update in Phase 12 (QA), where dependency updates are tested together |
 | Report latency (20–90 s: web search + one Gemini call) | Users wait for results | Background processing with live progress stages; results saved even if the page is closed |
 | Tavily free-tier monthly credit limit | Web search may run out | Query budget per request, result caching, KB-first option |
 | CPU-only inference for BGE + reranker | Slower ingestion and retrieval: the cross-encoder costs ~0.4 s per passage, so full retrieval takes ~4 s | Batch embedding, rerank only the top 10 fused candidates, load models once; ONNX/quantisation as a later option |
@@ -698,3 +704,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-12-01 | Phase 9 approved by the owner and merged into `main`. Phase 10 on hold until the owner starts it |
 | 2026-12-01 | Phase 10 complete: `/internal/generate` (rule-based follow-up rewriting, per-turn hybrid retrieval with optional web search, pinned context + 6-turn memory, citation validation, passage previews), Express `/api/chat` (+ usage, conversation), `DAILY_CHAT_LIMIT`, History filters (machine, category, error code, dates, activity sort), AI Assistant, chat and History pages, "Ask a follow-up" on reports. Found and fixed: `gemini-2.5-flash-lite` retired by Google (404) stopped the fallback chain (now skipped, D33); "this lathe" mistaken for a follow-up reference; source chips overflowing answer cards on mobile; chat errors said "report". Verified: pytest 204, verify:chat 31/31, browser 49/51 + 2 re-run after a test timing fix, all earlier verify suites pass |
 | 2026-12-01 | Phase 10 and decisions D29–D34 approved; D33 applied (`gemini-2.5-flash-lite` removed from the default fallback models); Phase 10 merged into `main`. Phase 11 on hold until the owner starts it |
+| 2026-12-01 | Phase 11 complete: reports API (list/detail/PDF with pdfkit), Report Details page, feedback on reports and chat answers with a dashboard summary, Profile (details, password) and Settings (defaults applied to the New Troubleshooting form, delete all documents / history). Found and fixed: web source class was not stored on reports since Phase 9 (official web pages showed as third-party); the browser could not read the PDF file name (CORS header). Found and reported: a first web lookup exceeded the 90 s budget. Verified: pytest 204, verify:reports 55, browser 49/49, all earlier verify suites pass |

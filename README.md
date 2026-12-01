@@ -80,6 +80,13 @@ summary are sent with every question, plus the last few turns, so vague follow-u
 caps answers per day. **History** lists every session with filters for machine, category, error
 code, status and date. End-to-end check: `npm run verify:chat` from `server/`.
 
+Every report can be downloaded as a PDF (all 11 sections, numbered sources with links, and a
+disclaimer) from the results page or **Report details**, which also shows how the report was
+produced. Reports and chat answers can be rated (helpful, or what was wrong); the dashboard
+summarises the ratings. **Profile** edits your details and password; **Settings** sets the
+defaults for new analyses (web search, preferred machine categories) and can delete all your
+documents or your troubleshooting history. Check: `npm run verify:reports` from `server/`.
+
 | Service | URL |
 | ------- | --- |
 | Frontend | http://localhost:5173 |
