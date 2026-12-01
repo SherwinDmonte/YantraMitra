@@ -68,7 +68,9 @@ The confidence shown on a report is an evidence-quality estimate (source relevan
 match, error-code support and citation coverage), not a calibrated probability that the diagnosis
 is correct; the formula and thresholds are configurable in `ai-service/.env`. Gemini calls time
 out after 60 s, a whole analysis is stopped after 270 s, and models whose free daily quota is
-used up are skipped until the reset. `DAILY_REPORT_LIMIT` in `server/.env` (default 20, 0 = off)
+used up are skipped until the reset. Web search gets up to 150 s but always leaves 90 s for
+the model and validation; documents it has verified by then are used even if other downloads
+are still running. `DAILY_REPORT_LIMIT` in `server/.env` (default 20, 0 = off)
 caps the analyses started per day.
 End-to-end check (AI service running): `npm run verify:troubleshooting` from `server/`.
 
@@ -86,6 +88,8 @@ produced. Reports and chat answers can be rated (helpful, or what was wrong); th
 summarises the ratings. **Profile** edits your details and password; **Settings** sets the
 defaults for new analyses (web search, preferred machine categories) and can delete all your
 documents or your troubleshooting history. Check: `npm run verify:reports` from `server/`.
+PDFs use a bundled font built from the free Noto fonts (OFL), so Hindi text, units and technical
+symbols (≤ ≥ ± ° Ω µ → ✓ ⌀ ₹) print correctly; see `server/assets/fonts/README.md`.
 
 | Service | URL |
 | ------- | --- |
