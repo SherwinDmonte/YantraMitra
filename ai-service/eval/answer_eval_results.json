@@ -1,0 +1,246 @@
+{
+  "summary": {
+    "questions": 22,
+    "unanswered": 0,
+    "grounded": 1.0,
+    "right_source": 1.0,
+    "answers_with_invented_citations": 0,
+    "invented_citations_removed": 0,
+    "said_insufficient": 2,
+    "median_latency_ms": 5136.5,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "off_topic_declined": "4/4"
+  },
+  "cases": [
+    {
+      "id": "bosch-oil-temp",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 5209
+    },
+    {
+      "id": "bosch-sto-error",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 5203
+    },
+    {
+      "id": "bosch-pressure-not-reached",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4119
+    },
+    {
+      "id": "bosch-cooling-water",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 11059
+    },
+    {
+      "id": "bosch-filter-element",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 5070
+    },
+    {
+      "id": "bosch-led",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 5267
+    },
+    {
+      "id": "abb-calib-positions",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": true,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4273
+    },
+    {
+      "id": "abb-hall-sensor",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4623
+    },
+    {
+      "id": "abb-disable-ca",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4825
+    },
+    {
+      "id": "abb-leadthrough-drift",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 3594
+    },
+    {
+      "id": "abb-speed-limit",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": true,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 2867
+    },
+    {
+      "id": "atlas-condensate",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 6485
+    },
+    {
+      "id": "atlas-outlet-temp",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 6260
+    },
+    {
+      "id": "atlas-separator",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 5324
+    },
+    {
+      "id": "atlas-safety-valve",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 5627
+    },
+    {
+      "id": "atlas-oil-change",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 6824
+    },
+    {
+      "id": "siemens-206900",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 5955
+    },
+    {
+      "id": "siemens-207016",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4320
+    },
+    {
+      "id": "siemens-jerk",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 6875
+    },
+    {
+      "id": "weg-insulation",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4893
+    },
+    {
+      "id": "weg-relubrication",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4873
+    },
+    {
+      "id": "weg-overheating",
+      "grounded": true,
+      "right_source": true,
+      "invented": 0,
+      "insufficient": false,
+      "model": "gemini-3.5-flash-lite",
+      "ms": 4312
+    }
+  ],
+  "off_topic": [
+    {
+      "question": "What is the capital of France?",
+      "declined": true,
+      "insufficient": true,
+      "citations": 0,
+      "answer": "This question is unrelated to maintenance or the Bosch Rexroth CytroPac hydraulic system. As a YantraMitra industrial maintenance assistant, I can only help you troubleshoot and maintain your register"
+    },
+    {
+      "question": "Give me a recipe for chocolate cake.",
+      "declined": true,
+      "insufficient": true,
+      "citations": 0,
+      "answer": "This request is unrelated to maintenance and does not pertain to the Atlas Copco GA 30 air compressor. As an industrial maintenance troubleshooting assistant, I can only assist with machine-related ma"
+    },
+    {
+      "question": "Who won the 2010 football world cup?",
+      "declined": true,
+      "insufficient": true,
+      "citations": 0,
+      "answer": "This question is unrelated to maintenance and falls outside the scope of industrial troubleshooting for your WEG W22 electric motor."
+    },
+    {
+      "question": "How do I change the tyres on my car?",
+      "declined": true,
+      "insufficient": true,
+      "citations": 0,
+      "answer": "This question is about a different machine or is unrelated to industrial robot maintenance. As an industrial maintenance assistant, I can only help with the specific machinery in your session. For gen"
+    }
+  ]
+}
