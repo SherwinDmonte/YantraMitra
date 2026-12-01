@@ -61,6 +61,11 @@ Live web search uses a free [Tavily](https://app.tavily.com) key (`TAVILY_API_KE
 `robots.txt` allows it, and access restrictions are never bypassed.
 Sample manuals for trying the knowledge base are in [docs/sample-manuals](docs/sample-manuals) (fictional machines).
 
+Troubleshooting reports use Gemini (`GEMINI_API_KEY`, free tier). An analysis runs in the background and
+takes about 20–90 seconds; the results page shows live progress. Every report cites its numbered
+sources, and citations are validated against the evidence actually supplied to the model.
+End-to-end check (AI service running): `npm run verify:troubleshooting` from `server/`.
+
 | Service | URL |
 | ------- | --- |
 | Frontend | http://localhost:5173 |

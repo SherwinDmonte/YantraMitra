@@ -32,10 +32,10 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 8: approved and merged into `main`; Phase 9 not started (waiting for the owner's go-ahead) |
-| **Last completed task** | Phase 8 merged into `main` and pushed |
-| **Next task** | When the owner says to start: Phase 9 task 9.1.1 |
-| **Last updated** | 2026-11-29 |
+| **Current phase** | Phase 9: complete on `feature/phase-9-troubleshooting-engine`, awaiting owner approval (then merge into `main`) |
+| **Last completed task** | 9.6.3: Phase 9 verified and committed |
+| **Next task** | After approval: merge `feature/phase-9-troubleshooting-engine` → `main`, then Phase 10 task 10.1.1 |
+| **Last updated** | 2026-12-01 |
 
 ### Phase Overview
 
@@ -49,7 +49,7 @@
 | 6 | Knowledge Base: Document Ingestion & Management | ✅ Completed & approved (merged into `main`) |
 | 7 | Hybrid Retrieval Engine (Dense + BM25 + RRF + Reranker) | ✅ Completed & approved (merged into `main`) |
 | 8 | Live Web RAG (Tavily Discovery & Extraction) | ✅ Completed & approved (merged into `main`) |
-| 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ⬜ Pending |
+| 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ✅ Completed (awaiting approval to merge) |
 | 10 | Conversational Troubleshooting (Chat) & History | ⬜ Pending |
 | 11 | Reports, PDF Export, Feedback, Profile & Settings | ⬜ Pending |
 | 12 | UI/UX Polish, Testing & Quality Assurance | ⬜ Pending |
@@ -465,34 +465,34 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** End-to-end troubleshooting: form → hybrid retrieval → Gemini → structured, cited, evidence-based report.
 
 #### 9.1 Gemini Integration
-- ⬜ **9.1.1** Gemini client via LangChain (`langchain-google-genai`); model name configurable via env (free-tier Flash model by default)
-- ⬜ **9.1.2** Retry/back-off for rate limits; timeout handling
+- ✅ **9.1.1** Gemini client via LangChain (`langchain-google-genai`); model name configurable via env (free-tier Flash model by default): *`app/services/llm.py`, JSON-schema structured output*
+- ✅ **9.1.2** Retry/back-off for rate limits; timeout handling: *503/429/timeouts → back-off and fallback models (3 attempts); errors never contain the key (D27)*
 
 #### 9.2 Prompt Engineering
-- ⬜ **9.2.1** System prompt: industrial troubleshooting role, grounding rules, safety rules (LOTO, electrical/hydraulic/pneumatic hazards, qualified-personnel warnings)
-- ⬜ **9.2.2** Structured context block: machine details, symptoms, error code, KB passages, web passages, numbered source metadata
-- ⬜ **9.2.3** Grounding rules: cite source IDs for every factual claim; separate "Confirmed from documentation", "Inferred from evidence", and "Requires technician verification"
-- ⬜ **9.2.4** Insufficient-evidence behaviour: state uncertainty clearly and do not answer machine-specific questions from pretrained knowledge alone
+- ✅ **9.2.1** System prompt: industrial troubleshooting role, grounding rules, safety rules (LOTO, electrical/hydraulic/pneumatic hazards, qualified-personnel warnings): *`app/report/prompts.py` (`report-v1`); never suggests bypassing interlocks*
+- ✅ **9.2.2** Structured context block: machine details, symptoms, error code, KB passages, web passages, numbered source metadata: *sources fenced in `<source>` tags and declared untrusted (prompt-injection defence)*
+- ✅ **9.2.3** Grounding rules: cite source IDs for every factual claim; separate "Confirmed from documentation", "Inferred from evidence", and "Requires technician verification"
+- ✅ **9.2.4** Insufficient-evidence behaviour: state uncertainty clearly and do not answer machine-specific questions from pretrained knowledge alone: *enforced again in validation: no sources → every item "requires verification", confidence ≤ 0.2*
 
 #### 9.3 Structured Output
-- ⬜ **9.3.1** JSON-schema / Pydantic structured output for the 11 report sections
-- ⬜ **9.3.2** Citation validation: every cited ID must exist in the supplied evidence; strip or flag invented citations
-- ⬜ **9.3.3** Confidence & evidence-quality scoring (based on rerank scores, source trust, official vs. third-party, model match)
+- ✅ **9.3.1** JSON-schema / Pydantic structured output for the 11 report sections: *the model writes only the narrative parts; machine info, symptoms, sources and scores are added by code (D28)*
+- ✅ **9.3.2** Citation validation: every cited ID must exist in the supplied evidence; strip or flag invented citations: *also downgrades uncited "confirmed" claims and replaces non-verbatim quotes; counts stored per report (D26)*
+- ✅ **9.3.3** Confidence & evidence-quality scoring (based on rerank scores, source trust, official vs. third-party, model match): *plus error-code support and citation coverage (D25)*
 
 #### 9.4 Orchestration
-- ⬜ **9.4.1** `/internal/report` pipeline: query understanding → KB retrieval ‖ web RAG (parallel) → fusion → rerank → generation → validation
-- ⬜ **9.4.2** `POST /api/troubleshooting` (Express): creates the session, calls the AI service, saves the report
-- ⬜ **9.4.3** `GET /api/troubleshooting` and `GET /api/troubleshooting/:id`
-- ⬜ **9.4.4** Progress feedback for long requests (status stages: retrieving → searching web → analysing → generating)
+- ✅ **9.4.1** `/internal/report` pipeline: query understanding → KB retrieval ‖ web RAG (parallel) → fusion → rerank → generation → validation: *web search runs in a thread while the knowledge base is searched*
+- ✅ **9.4.2** `POST /api/troubleshooting` (Express): creates the session, calls the AI service, saves the report: *202 + background runner, max 2 concurrent, 30 analyses/hour/user, retry endpoint (D24)*
+- ✅ **9.4.3** `GET /api/troubleshooting` and `GET /api/troubleshooting/:id`
+- ✅ **9.4.4** Progress feedback for long requests (status stages: retrieving → searching web → analysing → generating): *AI service pushes stages to Express; the page polls every 2 s; interrupted sessions are marked failed on restart*
 
 #### 9.5 Frontend
-- ⬜ **9.5.1** New Troubleshooting page: select an existing machine or enter new details, error code, description, symptoms (tag input), operating conditions, optional document upload, toggle for web search
-- ⬜ **9.5.2** Troubleshooting Results page: sectioned report, colour-coded confirmed/inferred/verify labels, inline citation chips, sources panel (official vs. third-party badges), confidence meter, prominent safety section
+- ✅ **9.5.1** New Troubleshooting page: select an existing machine or enter new details, error code, description, symptoms (tag input), operating conditions, optional document upload, toggle for web search: *inline upload waits for indexing and auto-selects the document*
+- ✅ **9.5.2** Troubleshooting Results page: sectioned report, colour-coded confirmed/inferred/verify labels, inline citation chips, sources panel (official vs. third-party badges), confidence meter, prominent safety section: *live progress stepper, failed state with retry, insufficient-evidence banner*
 
 #### 9.6 Verification
-- ⬜ **9.6.1** Test cases: KB-only, web-only, both, and no evidence (must express uncertainty)
-- ⬜ **9.6.2** Hallucination checks: no fabricated sources; citations map to real chunks/URLs
-- ⬜ **9.6.3** Commit, push, update `tasks.md`, post the Phase 9 completion report
+- ✅ **9.6.1** Test cases: KB-only, web-only, both, and no evidence (must express uncertainty): *`npm run verify:troubleshooting` 37/37; "both" checked on the owner's CytroPac manual + web (confidence high, 0 invented citations)*
+- ✅ **9.6.2** Hallucination checks: no fabricated sources; citations map to real chunks/URLs: *in pytest (fake model inventing S42 → removed) and in the live end-to-end runs*
+- ✅ **9.6.3** Commit, push, update `tasks.md`, post the Phase 9 completion report: *pytest 172, verify:troubleshooting 37, browser 38/38, earlier verify suites unchanged*
 
 ---
 
@@ -636,6 +636,11 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D21 | Tavily credit protection | Basic search only (1 credit), ≤3 queries per request, `WEB_DAILY_SEARCH_LIMIT` = 30/day, excluded domains (video/social/`tavily.com`); tests can never call the real API | ✅ Approved (2026-11-29) |
 | D22 | Web trust & fetch priority | Trust weights official 1.0 / known technical 0.85 / third-party 0.7 / forum 0.5 multiply web scores; the 6 downloads per request go to pages naming the model first, then by trust, PDF, search score | ✅ Approved (2026-11-29) |
 | D23 | Persisting web manuals (8.5.3) | Deferred to Phase 11, where the owner-approval UI exists; until then web evidence is used per request only | ✅ Approved (2026-11-29) |
+| D24 | Report execution | `POST /api/troubleshooting` returns 202 and the analysis runs in an in-process background queue (max `MAX_CONCURRENT_REPORTS` = 2, `REPORT_TIMEOUT_MS` = 300 s). The AI service pushes progress stages to Express; the page polls. Sessions interrupted by a restart are marked failed and can be retried. 30 new analyses per hour per user | 🔄 Proposed in Phase 9, awaiting approval |
+| D25 | Confidence scoring | Computed from evidence, not the model's opinion: confidence = 0.35 relevance + 0.15 trust + 0.15 model match + 0.15 error-code support + 0.20 citation coverage (≤ 0.2 when evidence is insufficient); evidence quality = 0.5 relevance + 0.25 trust + 0.25 model match; ≥ 0.7 high, ≥ 0.45 medium | 🔄 Proposed in Phase 9, awaiting approval |
+| D26 | Citation validation | Unknown source ids are removed; "confirmed"/"inferred" items left without a valid citation become "requires verification"; quotes not found verbatim in their source are replaced by the closest real sentence; evidence labels written into text are stripped. Counts are stored with each report | 🔄 Proposed in Phase 9, awaiting approval |
+| D27 | Gemini call settings | temperature 0.2, thinking budget 1,024 tokens (2.5 models), 120 s timeout, 3 attempts across `GEMINI_MODEL` + fallbacks with back-off; tests can never call the real API | 🔄 Proposed in Phase 9, awaiting approval |
+| D28 | Report assembly | The model fills only the narrative sections (summary, code analysis, causes, steps, actions, evidence quotes, safety, rationale). Machine details, symptoms, numbered sources and scores are added by code, so they cannot be altered or invented | 🔄 Proposed in Phase 9, awaiting approval |
 
 ---
 
@@ -643,7 +648,8 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 
 | Risk / Constraint | Impact | Mitigation |
 | ----------------- | ------ | ---------- |
-| Gemini free-tier rate limits | Requests may be throttled during testing | Retry/back-off, caching, concise prompts |
+| Gemini free-tier rate limits | Requests may be throttled during testing | Retry/back-off with fallback models, max 2 concurrent reports, 30 analyses/hour/user; a failed analysis can be retried from the page |
+| Report latency (20–90 s: web search + one Gemini call) | Users wait for results | Background processing with live progress stages; results saved even if the page is closed |
 | Tavily free-tier monthly credit limit | Web search may run out | Query budget per request, result caching, KB-first option |
 | CPU-only inference for BGE + reranker | Slower ingestion and retrieval: the cross-encoder costs ~0.4 s per passage, so full retrieval takes ~4 s | Batch embedding, rerank only the top 10 fused candidates, load models once; ONNX/quantisation as a later option |
 | Reranker model size (~1.1 GB) | Disk use and first-run download | Documented in README; cache directory git-ignored |
@@ -677,3 +683,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-11-29 | Phase 7 and decisions D14–D18 approved; Phase 7 merged into `main`. Phase 8 on hold until the owner starts it |
 | 2026-11-29 | Phase 8 complete: Tavily discovery with credit protection, polite robots-respecting fetcher, Trafilatura/PyMuPDF extraction, source trust classification, model verification (incl. sibling-model rejection), in-memory web scoring fused into hybrid retrieval, caching and de-duplication, `/internal/search/web` and `includeWeb`. Found and fixed: a test could reach the real Tavily key (3 credits spent; now impossible), junk domains wasting the fetch budget, PDFs served as generic binaries, failures cached too long. Verified: pytest 156/156, live checks on 4 machines; 13 credits used in total |
 | 2026-11-29 | Phase 8 and decisions D19–D23 approved; Phase 8 merged into `main`. Phase 9 on hold until the owner starts it |
+| 2026-12-01 | Phase 9 complete: Gemini structured generation with retries/fallbacks, grounded prompt with safety rules and prompt-injection fencing, citation validation, evidence-based confidence scoring, `/internal/report` pipeline with parallel web search and progress callbacks, Express background runner (`/api/troubleshooting` create/list/get/retry), New Troubleshooting and Results pages. Found and fixed: a test could call the real Gemini API (blocked), evidence labels leaking into safety text, stale form error banner, an outdated 501 check that spent a Gemini call. Verified: pytest 172, verify:troubleshooting 37/37, browser 38/38, verify:auth/machines/ai/documents unchanged |
