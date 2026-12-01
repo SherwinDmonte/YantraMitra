@@ -1,4 +1,4 @@
-import { Plus, RotateCcw } from 'lucide-react';
+import { MessageSquareText, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
@@ -70,6 +70,15 @@ export default function TroubleshootingResultPage() {
             {session.status === 'failed' && (
               <Button variant="secondary" leftIcon={RotateCcw} loading={retrying} onClick={onRetry}>
                 Retry analysis
+              </Button>
+            )}
+            {session.status === 'completed' && (
+              <Button
+                variant="secondary"
+                leftIcon={MessageSquareText}
+                to={PATHS.assistantSession(session.id)}
+              >
+                Ask a follow-up
               </Button>
             )}
             <Button to={PATHS.newTroubleshooting} leftIcon={Plus}>

@@ -1,13 +1,16 @@
 import { cn } from '../../lib/cn';
 import { focusSource } from '../../lib/troubleshooting';
 
-/** Clickable [S1] chip linking to a source. Unknown ids are never rendered as links. */
-export function CitationChip({ id, known = true, className }) {
+/**
+ * Clickable [S1] chip linking to a source. Unknown ids are never rendered as links.
+ * By default it scrolls to the source in the page's sources panel; `onSelect` overrides that.
+ */
+export function CitationChip({ id, known = true, className, onSelect }) {
   if (!known) return null;
   return (
     <button
       type="button"
-      onClick={() => focusSource(id)}
+      onClick={() => (onSelect ? onSelect(id) : focusSource(id))}
       className={cn(
         'inline-flex h-5 items-center rounded bg-brand-100 px-1.5 align-baseline text-[11px] font-semibold text-brand-800 hover:bg-brand-200 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none',
         className,
@@ -32,7 +35,7 @@ export function CitationList({ ids = [], sourceIds }) {
 }
 
 /** Text with inline [S1] / [S1, S3] markers turned into chips. */
-export function CitedText({ text, sourceIds }) {
+export function CitedText({ text, sourceIds, onSelect }) {
   if (!text) return null;
   const parts = text.split(/(\[S\d{1,3}(?:\s*,\s*S\d{1,3})*\])/g);
   return (
@@ -45,7 +48,7 @@ export function CitedText({ text, sourceIds }) {
             {ids
               .filter((id) => sourceIds.has(id))
               .map((id) => (
-                <CitationChip key={id} id={id} />
+                <CitationChip key={id} id={id} onSelect={onSelect} />
               ))}
           </span>
         );
