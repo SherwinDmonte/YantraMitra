@@ -1,8 +1,17 @@
 import { cn } from '../../lib/cn';
 import { MACHINE_CATEGORIES } from '../../lib/constants';
 
-/** Grid of the 12 machine categories, operated as an accessible radio group. */
-export function CategoryPicker({ value, onChange, error }) {
+/**
+ * Grid of the 12 machine categories, operated as an accessible radio group.
+ * `preferred` categories (Settings) are listed first, in the usual order.
+ */
+export function CategoryPicker({ value, onChange, error, preferred = [] }) {
+  const ordered = preferred?.length
+    ? [
+        ...MACHINE_CATEGORIES.filter((c) => preferred.includes(c.value)),
+        ...MACHINE_CATEGORIES.filter((c) => !preferred.includes(c.value)),
+      ]
+    : MACHINE_CATEGORIES;
   return (
     <fieldset>
       <legend className="mb-1.5 block text-sm font-medium text-steel-700">
@@ -12,7 +21,7 @@ export function CategoryPicker({ value, onChange, error }) {
         </span>
       </legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup">
-        {MACHINE_CATEGORIES.map(({ value: v, label, icon: Icon }) => {
+        {ordered.map(({ value: v, label, icon: Icon }) => {
           const selected = value === v;
           return (
             <label

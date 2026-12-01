@@ -6,6 +6,7 @@ import { toast } from '../../lib/toast';
 import { machineService } from '../../services/machine.service';
 import { Alert, Button, Input, Modal, Textarea } from '../ui';
 import { CategoryPicker } from './CategoryPicker';
+import { useAuth } from '../../hooks/useAuth';
 
 const EMPTY = {
   name: '',
@@ -63,6 +64,7 @@ function toPayload(form, isEdit) {
  * the edited machine changes: <MachineFormModal key={machine?.id ?? 'new'} ... />
  */
 export function MachineFormModal({ open, onClose, machine, onSaved }) {
+  const { user } = useAuth();
   const isEdit = Boolean(machine);
   const [form, setForm] = useState(() => toForm(machine));
   const [errors, setErrors] = useState({});
@@ -127,6 +129,7 @@ export function MachineFormModal({ open, onClose, machine, onSaved }) {
         {formError && <Alert>{formError}</Alert>}
 
         <CategoryPicker
+          preferred={user?.preferences?.preferredCategories}
           value={form.category}
           onChange={(v) => set('category', v)}
           error={errors.category}

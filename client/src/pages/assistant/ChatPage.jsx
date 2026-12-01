@@ -217,7 +217,12 @@ function Conversation({ sessionId }) {
             </li>
           )}
           {messages.map((m) => (
-            <ChatMessageItem key={m.id} message={m} onPreview={setPreview} />
+            <ChatMessageItem
+              key={m.id}
+              message={m}
+              onPreview={setPreview}
+              feedback={data?.feedback?.[m.id]}
+            />
           ))}
           {pending && (
             <>

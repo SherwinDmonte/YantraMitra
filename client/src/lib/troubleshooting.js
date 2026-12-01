@@ -14,7 +14,8 @@ export function sourceKind(source) {
   if (source.origin === 'knowledge_base') {
     return { label: 'Your document', tone: 'brand', hint: 'From your knowledge base' };
   }
-  switch (source.sourceClass) {
+  // Reports saved before the source class was stored only know whether it was official.
+  switch (source.sourceClass ?? (source.isOfficial ? 'official' : undefined)) {
     case 'official':
       return { label: 'Official', tone: 'success', hint: "Manufacturer's own website" };
     case 'known_technical':

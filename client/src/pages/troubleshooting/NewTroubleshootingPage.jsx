@@ -8,6 +8,7 @@ import { DocumentPicker } from '../../components/troubleshooting/DocumentPicker'
 import { SymptomInput } from '../../components/troubleshooting/SymptomInput';
 import { Alert, Button, Card, CardBody, Input, Select, Textarea } from '../../components/ui';
 import { useApi } from '../../hooks/useApi';
+import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { parseApiError } from '../../lib/api';
 import { cn } from '../../lib/cn';
@@ -99,16 +100,19 @@ export default function NewTroubleshootingPage() {
   const machines = machineData?.machines ?? [];
 
   const [modeChoice, setModeChoice] = useState(null); // null = automatic
-  const [form, setForm] = useState({
+  // Settings > Troubleshooting defaults (web search, preferred categories).
+  const { user } = useAuth();
+  const preferred = user?.preferences?.preferredCategories ?? [];
+  const [form, setForm] = useState(() => ({
     machineId: params.get('machine') ?? '',
-    machine: EMPTY_MACHINE,
+    machine: { ...EMPTY_MACHINE, category: preferred.length === 1 ? preferred[0] : '' },
     operatingConditions: '',
     errorCode: '',
     problemDescription: '',
     symptoms: [],
     documentIds: [],
-    useWebSearch: true,
-  });
+    useWebSearch: user?.preferences?.defaultWebSearch ?? true,
+  }));
   const { data: usage } = useApi((signal) => troubleshootingService.usage({ signal }), []);
   const limitReached = Boolean(usage?.limit) && usage.remaining === 0;
   const [errors, setErrors] = useState({});
@@ -218,6 +222,7 @@ export default function NewTroubleshootingPage() {
               ) : (
                 <div className="space-y-4">
                   <CategoryPicker
+                    preferred={preferred}
                     value={form.machine.category}
                     onChange={(v) => setMachine('category', v)}
                     error={errors.category}
