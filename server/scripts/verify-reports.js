@@ -101,7 +101,7 @@ async function seedReport(owner, { machine, errorCode, problem, confidence, insu
     session: session._id,
     problemSummary: `${machine.manufacturer} ${machine.model}: ${problem} [S1]. Flow ≥ 8 L/min, 100 Ω sensor.`,
     machineInformation: machine,
-    reportedSymptoms: ['burning smell'],
+    reportedSymptoms: ['burning smell', 'स्पिंडल बहुत गरम हो जाता है', 'outlet ≥ 45 °C, ⌀ 40 mm ✓'],
     errorCodeAnalysis: errorCode ? `${errorCode} means overtemperature [S1].` : undefined,
     possibleCauses: [
       finding('Restricted coolant flow', 'confirmed', ['S1'], { likelihood: 'high' }),
@@ -253,6 +253,13 @@ async function main() {
     const pageCount = (bytes.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
     check('has pages', pageCount >= 1, `${pageCount} page(s), ${bytes.length} bytes`);
     check('not cached', pdf.headers.get('cache-control')?.includes('no-store'));
+    const raw = bytes.toString('latin1');
+    check(
+      'bundled Noto-based font embedded, no standard-font fallback (D35)',
+      /YantraMitraPDFSans-Regular/.test(raw) &&
+        /YantraMitraPDFSans-Bold/.test(raw) &&
+        !/Helvetica/.test(raw),
+    );
     const pdfDir = process.env.PDF_OUT_DIR;
     if (pdfDir) fs.writeFileSync(path.join(pdfDir, 'verify-report.pdf'), bytes);
     const pdf2 = await call('GET', `/reports/${r2.report.id}/pdf`, { token: tokenA, raw: true });

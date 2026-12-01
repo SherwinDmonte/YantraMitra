@@ -1,3 +1,6 @@
+import { fileURLToPath } from 'node:url';
+
+import * as fontkit from 'fontkit';
 import PDFDocument from 'pdfkit';
 
 /**
@@ -5,9 +8,28 @@ import PDFDocument from 'pdfkit';
  * and a disclaimer, with page numbers. Built from the stored report only, so the PDF
  * says exactly what the report page says.
  *
- * The standard PDF fonts (Helvetica) cover Western European text; symbols outside that
- * set are spelled out (e.g. "≤" -> "<=", "Ω" -> "ohm") so nothing prints as garbage (D35).
+ * Fonts (D35): "YantraMitra PDF Sans" - Noto Sans + Noto Sans Devanagari + the Noto
+ * math / symbol glyphs technical text needs, merged into one font per weight (see
+ * scripts/fonts/build_pdf_fonts.py). English, Hindi, units and symbols such as
+ * ≤ ≥ ± ° Ω µ → ✓ ⌀ ₹ print as written. Text is drawn in script runs so Hindi gets
+ * Devanagari shaping (vowel-sign reordering, conjuncts) even inside an English sentence.
+ * A character the font does not have falls back to an ASCII spelling, or "?".
  */
+
+const FONT_DIR = fileURLToPath(new URL('../../assets/fonts/', import.meta.url));
+const FONT = {
+  regular: `${FONT_DIR}YantraMitraPdfSans-Regular.woff`,
+  bold: `${FONT_DIR}YantraMitraPdfSans-Bold.woff`,
+};
+const R = 'Sans';
+const B = 'Sans-Bold';
+
+let coverage;
+/** Can the bundled font draw this code point? (Both weights have the same characters.) */
+const hasGlyph = (codePoint) => {
+  coverage ??= fontkit.openSync(FONT.regular);
+  return coverage.hasGlyphForCodePoint(codePoint);
+};
 
 const C = {
   brand: '#f57e0b',
@@ -56,40 +78,58 @@ const SOURCE_CLASS = {
   forum: 'Discussion forum (low trust)',
 };
 
-const REPLACEMENTS = [
-  [/[≤⩽]/g, '<='],
-  [/[≥⩾]/g, '>='],
-  [/≠/g, '!='],
-  [/≈/g, '~'],
-  [/[→⇒➔]/g, '->'],
-  [/[←⇐]/g, '<-'],
-  [/[↑]/g, 'up'],
-  [/[↓]/g, 'down'],
-  [/ ?Ω/g, ' ohm'],
-  [/Δ/g, 'delta '],
-  [/℃/g, '°C'],
-  [/℉/g, '°F'],
-  [/[✓✔]/g, 'OK'],
-  [/[✗✘]/g, 'X'],
-  [/√/g, 'sqrt'],
-  [/∞/g, 'infinity'],
-  [/[φΦ]/g, 'phi'],
-  [new RegExp(`[${String.fromCharCode(0x2009, 0x202f, 0xa0)}]`, 'g'), ' '], // thin / no-break spaces
-  // zero-width characters (an alternation, since a joiner inside [...] is ambiguous)
-  [
-    new RegExp([0x200b, 0x200c, 0x200d, 0xfeff].map((c) => String.fromCharCode(c)).join('|'), 'g'),
-    '',
-  ],
-];
-// Characters the standard fonts can draw (Windows-1252 / WinAnsi).
-const WIN_ANSI = /[^\t\n\r\x20-\x7e\xa0-\xff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g;
+// Spellings for characters the font lacks (only used when a glyph is missing).
+const FALLBACK = {
+  '⩽': '<=',
+  '⩾': '>=',
+  '➔': '->',
+  '✅': 'OK',
+  '❌': 'X',
+  '⚠': '!',
+  '℧': 'mho',
+};
+const SPACES = new Set([0x2009, 0x202f, 0x2007, 0x2008, 0x200a]); // thin / narrow spaces
+const INVISIBLE = new Set([0x200b, 0x200e, 0x200f, 0x2060, 0xfeff]); // zero-width, BOM
+/** Devanagari, Devanagari Extended and Vedic Extensions blocks. */
+const isDevanagari = (cp) =>
+  (cp >= 0x900 && cp <= 0x97f) || (cp >= 0xa8e0 && cp <= 0xa8ff) || (cp >= 0x1cd0 && cp <= 0x1cff);
+const ZWNJ = 0x200c;
+const ZWJ = 0x200d;
 
-/** Text the standard PDF fonts can print. */
+/** Text the bundled font can print: normalised, nothing that would show as a blank box. */
 export function pdfText(value) {
   if (value == null) return '';
-  let text = String(value);
-  for (const [pattern, replacement] of REPLACEMENTS) text = text.replace(pattern, replacement);
-  return text.replace(WIN_ANSI, '?');
+  let out = '';
+  for (const ch of String(value).normalize('NFC')) {
+    const cp = ch.codePointAt(0);
+    if (INVISIBLE.has(cp)) continue;
+    if (SPACES.has(cp)) out += ' ';
+    else if (cp < 0x20 && ch !== '\n' && ch !== '\t') continue;
+    else if (ch === '\n' || ch === '\t' || cp === ZWNJ || cp === ZWJ || hasGlyph(cp)) {
+      out += ch;
+    } else out += FALLBACK[ch] ?? '?';
+  }
+  return out;
+}
+
+/** Split text into Devanagari and other runs, so each is shaped with its own script. */
+export function scriptRuns(text) {
+  const runs = [];
+  let current = '';
+  let inDevanagari = null;
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    // ZWJ / ZWNJ belong to the run they are in (Devanagari shaping needs them).
+    const deva = cp === ZWJ || cp === ZWNJ ? Boolean(inDevanagari) : isDevanagari(cp);
+    if (inDevanagari !== null && deva !== inDevanagari) {
+      runs.push(current);
+      current = '';
+    }
+    current += ch;
+    inDevanagari = deva;
+  }
+  if (current) runs.push(current);
+  return runs.length ? runs : [''];
 }
 
 const pages = (s) => {
@@ -133,6 +173,26 @@ export function writeReportPdf(report, session, stream) {
     doc.on('error', reject);
   });
   doc.pipe(stream);
+  doc.registerFont(R, FONT.regular);
+  doc.registerFont(B, FONT.bold);
+  doc.font(R);
+
+  // Every text() call: clean the text, then draw its script runs as one continued
+  // paragraph (pdfkit shapes each call with the script it starts with).
+  const drawText = doc.text.bind(doc);
+  doc.text = (value, ...rest) => {
+    const positioned = typeof rest[0] === 'number';
+    const [x, y] = positioned ? rest : [];
+    const options = (positioned ? rest[2] : rest[0]) ?? {};
+    const runs = scriptRuns(pdfText(value));
+    runs.forEach((run, i) => {
+      const last = i === runs.length - 1;
+      const opts = { ...options, continued: last ? Boolean(options.continued) : true };
+      if (i === 0 && positioned) drawText(run, x, y, opts);
+      else drawText(run, opts);
+    });
+    return doc;
+  };
 
   const width = doc.page.width - MARGIN * 2;
   const bottom = () => doc.page.height - doc.page.margins.bottom;
@@ -141,7 +201,7 @@ export function writeReportPdf(report, session, stream) {
   };
   const para = (text, opts = {}) => {
     doc
-      .font(opts.font ?? 'Helvetica')
+      .font(opts.font ?? R)
       .fontSize(opts.size ?? 10)
       .fillColor(opts.color ?? C.text)
       .text(pdfText(text), opts.x ?? MARGIN, doc.y, {
@@ -153,29 +213,29 @@ export function writeReportPdf(report, session, stream) {
   let sectionNo = 0;
   const section = (title) => {
     sectionNo += 1;
-    ensure(70);
+    ensure(95); // keep a heading together with the first lines of its section
     doc.moveDown(0.9);
     const y = doc.y;
     doc.rect(MARGIN, y, 3, 14).fill(C.brand);
     doc
-      .font('Helvetica-Bold')
+      .font(B)
       .fontSize(12.5)
       .fillColor(C.ink)
       .text(`${sectionNo}. ${title}`, MARGIN + 10, y + 1, { width: width - 10 });
     doc.moveDown(0.45);
   };
-  const empty = (text) => para(text, { color: C.muted, font: 'Helvetica-Oblique' });
+  const empty = (text) => para(text, { color: C.muted, font: R });
 
   // ---------------------------------------------------------------- title block
   const machine = report.machineInformation ?? session.machineSnapshot ?? {};
   doc.rect(0, 0, doc.page.width, 6).fill(C.brand);
   doc
-    .font('Helvetica-Bold')
+    .font(B)
     .fontSize(10)
     .fillColor(C.brand)
     .text('YANTRAMITRA  ·  TROUBLESHOOTING REPORT', MARGIN, MARGIN - 8, { characterSpacing: 1 });
   doc.moveDown(0.4);
-  para(session.title, { font: 'Helvetica-Bold', size: 17, color: C.ink });
+  para(session.title, { font: B, size: 17, color: C.ink });
   doc.moveDown(0.2);
   para(
     [
@@ -195,7 +255,7 @@ export function writeReportPdf(report, session, stream) {
   const stripY = doc.y;
   doc.roundedRect(MARGIN, stripY, width, 34, 4).fill(C.panel);
   doc
-    .font('Helvetica-Bold')
+    .font(B)
     .fontSize(9.5)
     .fillColor(C.ink)
     .text(
@@ -207,7 +267,7 @@ export function writeReportPdf(report, session, stream) {
       { width: width - 20 },
     );
   doc
-    .font('Helvetica')
+    .font(R)
     .fontSize(8)
     .fillColor(C.muted)
     .text(
@@ -226,23 +286,23 @@ export function writeReportPdf(report, session, stream) {
       'guidance that a qualified technician must verify.';
     const h =
       doc
-        .font('Helvetica')
+        .font(R)
         .fontSize(9)
         .heightOfString(msg, { width: width - 20 }) + 22;
     doc.roundedRect(MARGIN, y, width, h, 4).fillAndStroke(C.warnBg, C.warnLine);
     doc
-      .font('Helvetica-Bold')
+      .font(B)
       .fontSize(9.5)
       .fillColor(C.warnText)
       .text('Insufficient evidence', MARGIN + 10, y + 7);
     doc
-      .font('Helvetica')
+      .font(R)
       .fontSize(9)
       .text(msg, MARGIN + 10, y + 19, { width: width - 20 });
     doc.y = y + h + 6;
   }
   para('Read section 9 (Safety precautions) before carrying out any step in this report.', {
-    font: 'Helvetica-Bold',
+    font: B,
     size: 9,
     color: C.danger,
   });
@@ -263,16 +323,16 @@ export function writeReportPdf(report, session, stream) {
   for (const [k, v] of rows) {
     ensure(18);
     const y = doc.y;
-    doc.font('Helvetica-Bold').fontSize(9.5).fillColor(C.muted).text(k, MARGIN, y, { width: 130 });
+    doc.font(B).fontSize(9.5).fillColor(C.muted).text(k, MARGIN, y, { width: 130 });
     doc
-      .font('Helvetica')
+      .font(R)
       .fillColor(C.text)
       .text(pdfText(v), MARGIN + 135, y, { width: width - 135 });
     doc.y = Math.max(doc.y, y + 14);
   }
 
   section('Reported symptoms');
-  para(`Error / alarm code: ${session.errorCode || 'none reported'}`, { font: 'Helvetica-Bold' });
+  para(`Error / alarm code: ${session.errorCode || 'none reported'}`, { font: B });
   para(`Problem: ${session.problemDescription}`);
   if (report.reportedSymptoms?.length) {
     doc.moveDown(0.2);
@@ -291,7 +351,7 @@ export function writeReportPdf(report, session, stream) {
     items.forEach((f, i) => {
       ensure(48);
       const ev = EVIDENCE[f.evidenceType] ?? EVIDENCE.requires_verification;
-      para(`${i + 1}. ${f.text}`, { font: 'Helvetica-Bold', color: C.ink });
+      para(`${i + 1}. ${f.text}`, { font: B, color: C.ink });
       if (f.details) para(f.details, { x: MARGIN + 14, width: width - 14 });
       const meta = [
         ev.label,
@@ -313,17 +373,17 @@ export function writeReportPdf(report, session, stream) {
       const y = doc.y;
       const quote = pdfText(`"${e.excerpt}"`);
       const h = doc
-        .font('Helvetica-Oblique')
+        .font(R)
         .fontSize(9.5)
         .heightOfString(quote, { width: width - 60 });
       doc.rect(MARGIN, y, 2, h + 2).fill(C.line);
       doc
-        .font('Helvetica-Bold')
+        .font(B)
         .fontSize(9)
         .fillColor(C.brandDark)
         .text(e.sourceId, MARGIN + 10, y, { width: 36 });
       doc
-        .font('Helvetica-Oblique')
+        .font(R)
         .fontSize(9.5)
         .fillColor(C.text)
         .text(quote, MARGIN + 48, y, { width: width - 60 });
@@ -349,7 +409,7 @@ export function writeReportPdf(report, session, stream) {
   for (const s of safety) {
     const text = pdfText(s);
     const h = doc
-      .font('Helvetica')
+      .font(R)
       .fontSize(9.5)
       .heightOfString(text, { width: width - 30 });
     ensure(h + 12);
@@ -357,7 +417,7 @@ export function writeReportPdf(report, session, stream) {
     doc.rect(MARGIN, y, width, h + 10).fill(C.warnBg);
     doc.rect(MARGIN, y, 3, h + 10).fill(C.warnLine);
     doc
-      .font('Helvetica')
+      .font(R)
       .fontSize(9.5)
       .fillColor(C.warnText)
       .text(text, MARGIN + 14, y + 5, { width: width - 30 });
@@ -370,13 +430,9 @@ export function writeReportPdf(report, session, stream) {
     for (const s of report.sources) {
       ensure(42);
       const y = doc.y;
+      doc.font(B).fontSize(9.5).fillColor(C.brandDark).text(s.sourceId, MARGIN, y, { width: 34 });
       doc
-        .font('Helvetica-Bold')
-        .fontSize(9.5)
-        .fillColor(C.brandDark)
-        .text(s.sourceId, MARGIN, y, { width: 34 });
-      doc
-        .font('Helvetica-Bold')
+        .font(B)
         .fillColor(C.ink)
         .text(pdfText(s.title || 'Untitled source'), MARGIN + 36, y, { width: width - 36 });
       const meta = [
@@ -390,7 +446,7 @@ export function writeReportPdf(report, session, stream) {
       para(meta.join('  ·  '), { size: 8.5, color: C.muted, x: MARGIN + 36, width: width - 36 });
       if (s.url) {
         doc
-          .font('Helvetica')
+          .font(R)
           .fontSize(8.5)
           .fillColor(C.info)
           .text(pdfText(s.url), MARGIN + 36, doc.y, {
@@ -410,7 +466,7 @@ export function writeReportPdf(report, session, stream) {
   para(
     `Confidence: ${LEVEL[conf.level] ?? 'n/a'}${conf.score != null ? ` (score ${conf.score.toFixed(2)})` : ''}` +
       `   ·   Evidence quality: ${LEVEL[quality.level] ?? 'n/a'}`,
-    { font: 'Helvetica-Bold' },
+    { font: B },
   );
   if (conf.rationale) para(conf.rationale);
   if (quality.notes) para(quality.notes, { color: C.warnText });
@@ -432,7 +488,7 @@ export function writeReportPdf(report, session, stream) {
     'and never bypass interlocks, guards or safety devices. Items marked "requires technician ' +
     'verification" are general guidance not found in the sources.';
   const dh = doc
-    .font('Helvetica')
+    .font(R)
     .fontSize(8.5)
     .heightOfString(disclaimer, { width: width - 20 });
   doc
@@ -440,12 +496,12 @@ export function writeReportPdf(report, session, stream) {
     .lineWidth(0.8)
     .stroke(C.line);
   doc
-    .font('Helvetica-Bold')
+    .font(B)
     .fontSize(9)
     .fillColor(C.ink)
     .text('Disclaimer', MARGIN + 10, dy + 8);
   doc
-    .font('Helvetica')
+    .font(R)
     .fontSize(8.5)
     .fillColor(C.muted)
     .text(disclaimer, MARGIN + 10, dy + 21, { width: width - 20 });
@@ -463,7 +519,7 @@ export function writeReportPdf(report, session, stream) {
       .lineWidth(0.5)
       .stroke(C.line);
     doc
-      .font('Helvetica')
+      .font(R)
       .fontSize(7.5)
       .fillColor(C.muted)
       .text(pdfText(`YantraMitra  ·  ${session.title}`).slice(0, 110), MARGIN, y, {
