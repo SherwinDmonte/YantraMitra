@@ -35,10 +35,8 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     # Tried in order when the primary model is overloaded (HTTP 503) or rate-limited.
-    gemini_fallback_models: Annotated[list[str], NoDecode] = [
-        "gemini-2.5-flash-lite",
-        "gemini-3.5-flash-lite",
-    ]
+    # (gemini-2.5-flash-lite was retired for new users on 2026-12-01 - D33.)
+    gemini_fallback_models: Annotated[list[str], NoDecode] = ["gemini-3.5-flash-lite"]
 
     # Generation settings (Phase 9, D27). Low temperature: factual, repeatable reports.
     gemini_temperature: float = Field(default=0.2, ge=0, le=2)
