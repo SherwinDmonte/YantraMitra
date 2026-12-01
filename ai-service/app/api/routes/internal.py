@@ -33,6 +33,7 @@ from app.schemas.retrieval import (
 )
 from app.schemas.web import WebSearchRequest, WebSearchResponse
 from app.services import gemini, retrieval
+from app.services import report as report_service
 from app.services.ingestion import ingestion_service
 from app.web import cache as web_cache
 from app.web import discovery
@@ -293,9 +294,19 @@ def search_web(body: WebSearchRequest) -> WebSearchResponse:
 # ---------------------------------------------------------------- generation (Phases 9-10)
 
 
-@router.post("/report", tags=["generation"], response_model=ReportResponse)
-def generate_report(_body: ReportRequest) -> ReportResponse:
-    raise NotImplementedYet("Troubleshooting report generation", 9)
+@router.post(
+    "/report",
+    tags=["generation"],
+    response_model=ReportResponse,
+    response_model_exclude_none=True,
+    summary="Generate a cited, evidence-based troubleshooting report",
+)
+def generate_report(body: ReportRequest) -> ReportResponse:
+    """Retrieval (knowledge base ‖ web) -> Gemini -> citation validation -> scoring.
+
+    Progress stages are pushed to Express while it runs; takes ~20-90 s.
+    """
+    return ReportResponse(report=report_service.generate_report(body))
 
 
 @router.post("/generate", tags=["generation"], response_model=GenerateResponse)

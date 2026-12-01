@@ -123,7 +123,8 @@ def retrieve(
 ) -> RetrievalResponse:
     """Rank evidence for a query.
 
-    `web_documents` (verified WebDocuments from app.web.discovery) are scored in
+    `web_documents` (verified WebDocuments from app.web.discovery, or a Future that
+    resolves to them, so the web search can run in parallel) are scored in
     memory and fused with the knowledge-base lists; `include_kb=False` ranks web
     evidence only (then `filter_` may be None).
     """
@@ -182,8 +183,26 @@ def retrieve(
         stats.dense_candidates = len(dense)
         t = lap("dense_ms", t)
 
-    # 2b. Web evidence: scored in memory, fused as two more ranked lists -----------
+    # 3. Keyword retrieval -------------------------------------------------------
+    if strategy != "dense" and include_kb:
+        bm25 = bm25_manager.search(
+            filter_.user_id,
+            plan.search_text,
+            top_k=settings.bm25_top_k,
+            where=filters.predicate(filter_),
+            error_codes=plan.error_codes,
+        )
+        add_list(bm25, "bm25")
+        stats.bm25_candidates = len(bm25)
+        t = lap("bm25_ms", t)
+
+    # 3b. Web evidence: scored in memory, fused as two more ranked lists -----------
+    # Runs after the knowledge-base stages so a web search started in parallel (a Future)
+    # has had the most time to finish.
     web_store: dict[str, tuple[str, dict]] = {}
+    if hasattr(web_documents, "result"):
+        web_documents = web_documents.result() or []
+    stats.web_documents = len(web_documents)
     if web_documents:
         from app.web import web_index
 
@@ -203,19 +222,6 @@ def retrieve(
             add_list(index.bm25, "bm25")
         stats.web_candidates = len({cid for cid, _ in index.dense} | {cid for cid, _ in index.bm25})
         t = lap("web_ms", t)
-
-    # 3. Keyword retrieval -------------------------------------------------------
-    if strategy != "dense" and include_kb:
-        bm25 = bm25_manager.search(
-            filter_.user_id,
-            plan.search_text,
-            top_k=settings.bm25_top_k,
-            where=filters.predicate(filter_),
-            error_codes=plan.error_codes,
-        )
-        add_list(bm25, "bm25")
-        stats.bm25_candidates = len(bm25)
-        t = lap("bm25_ms", t)
 
     # 4. Fusion (a single list "fuses" to its own rank order) ---------------------
     for cid, score in fusion.rrf(ranked_lists, settings.rrf_k).items():

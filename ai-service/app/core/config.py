@@ -40,6 +40,16 @@ class Settings(BaseSettings):
         "gemini-3.5-flash-lite",
     ]
 
+    # Generation settings (Phase 9). Low temperature: factual, repeatable reports.
+    gemini_temperature: float = Field(default=0.2, ge=0, le=2)
+    gemini_timeout: float = Field(default=120, gt=0)  # seconds per model call
+    gemini_max_output_tokens: int = Field(default=8192, ge=256)
+    # Cap on the model's internal "thinking" tokens (2.5 models); -1 = model default.
+    gemini_thinking_budget: int = Field(default=1024, ge=-1)
+    gemini_max_attempts: int = Field(default=3, ge=1, le=6)  # across primary + fallbacks
+    # Evidence chunks given to the model for a report.
+    report_top_k: int = Field(default=8, ge=1, le=20)
+
     # Live web search: Tavily
     tavily_api_key: str = ""
 
