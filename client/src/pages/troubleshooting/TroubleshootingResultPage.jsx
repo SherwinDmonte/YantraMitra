@@ -1,9 +1,11 @@
-import { MessageSquareText, Plus, RotateCcw } from 'lucide-react';
+import { FileSearch, MessageSquareText, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
+import { FeedbackWidget } from '../../components/feedback/FeedbackWidget';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { AnalysisProgress } from '../../components/troubleshooting/AnalysisProgress';
+import { DownloadPdfButton } from '../../components/troubleshooting/DownloadPdfButton';
 import { ReportView } from '../../components/troubleshooting/ReportView';
 import { Alert, Button, ErrorState, PageLoader, SessionStatusBadge } from '../../components/ui';
 import { useApi } from '../../hooks/useApi';
@@ -72,14 +74,24 @@ export default function TroubleshootingResultPage() {
                 Retry analysis
               </Button>
             )}
-            {session.status === 'completed' && (
-              <Button
-                variant="secondary"
-                leftIcon={MessageSquareText}
-                to={PATHS.assistantSession(session.id)}
-              >
-                Ask a follow-up
-              </Button>
+            {session.status === 'completed' && report && (
+              <>
+                <DownloadPdfButton reportId={report.id} />
+                <Button
+                  variant="secondary"
+                  leftIcon={FileSearch}
+                  to={PATHS.reportDetails(report.id)}
+                >
+                  Report details
+                </Button>
+                <Button
+                  variant="secondary"
+                  leftIcon={MessageSquareText}
+                  to={PATHS.assistantSession(session.id)}
+                >
+                  Ask a follow-up
+                </Button>
+              </>
             )}
             <Button to={PATHS.newTroubleshooting} leftIcon={Plus}>
               New troubleshooting
@@ -97,7 +109,19 @@ export default function TroubleshootingResultPage() {
         </Alert>
       )}
 
-      {session.status === 'completed' && report && <ReportView report={report} session={session} />}
+      {session.status === 'completed' && report && (
+        <>
+          <ReportView report={report} session={session} />
+          <div className="mt-6 rounded-card border border-steel-200 bg-white px-5 py-4 shadow-card">
+            <FeedbackWidget
+              key={report.id}
+              targetType="report"
+              targetId={report.id}
+              initial={data.feedback}
+            />
+          </div>
+        </>
+      )}
     </>
   );
 }

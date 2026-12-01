@@ -15,7 +15,9 @@
     "verify:documents": "node scripts/verify-documents.js",
     "verify:troubleshooting": "node scripts/verify-troubleshooting.js",
     "verify:report-limit": "node scripts/verify-report-limit.js",
-    "verify:chat": "node scripts/verify-chat.js"
+    "verify:chat": "node scripts/verify-chat.js",
+    "verify:reports": "node scripts/verify-reports.js",
+    "check:pdf-font": "node scripts/fonts/check-pdf-font.mjs"
   },
   "license": "MIT",
   "dependencies": {
@@ -24,11 +26,13 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
+    "fontkit": "^3.0.0",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
+    "pdfkit": "^0.21.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

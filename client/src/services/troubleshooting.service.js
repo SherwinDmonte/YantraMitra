@@ -13,3 +13,7 @@ export const troubleshootingService = {
     api.get('/troubleshooting/usage', { signal }).then((r) => r.data.data.usage),
   retry: (id) => api.post(`/troubleshooting/${id}/retry`).then((r) => r.data.data.session),
 };
+
+/** Settings > Data management: delete all sessions, reports, chats and feedback. */
+export const deleteHistory = (confirm) =>
+  api.delete('/troubleshooting', { data: { confirm } }).then((r) => r.data.data);

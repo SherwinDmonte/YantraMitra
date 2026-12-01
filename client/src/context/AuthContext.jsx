@@ -92,8 +92,10 @@ export function AuthProvider({ children }) {
       register,
       logout,
       setUser,
+      // Store a new token + user, e.g. after a password change (old tokens stop working).
+      startSession,
     }),
-    [user, status, login, register, logout],
+    [user, status, login, register, logout, startSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

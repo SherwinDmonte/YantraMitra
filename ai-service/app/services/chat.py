@@ -18,18 +18,20 @@ from app.core.logging import get_logger
 from app.schemas.common import Citation, EvidenceChunk, MetadataFilter
 from app.schemas.generation import GenerateRequest, GenerateResponse
 from app.services import llm, retrieval
-from app.services.report import _BoundedWeb, _numbered, _sources, _web_pool
+from app.services.report import GRACE_SECONDS, BoundedWeb, _numbered, _sources, web_deadline
 
 log = get_logger("chat")
 
 _EXCERPT_CHARS = 400
 
 
-def _discover(req: GenerateRequest, query: str, deadline: float):
+def _discover(req: GenerateRequest, query: str, deadline: float, sink: list):
     from app.web import discovery
 
     try:
-        found = discovery.discover(req.machine, req.error_code, query, 2, 5, deadline=deadline)
+        found = discovery.discover(
+            req.machine, req.error_code, query, 2, 5, deadline=deadline, sink=sink
+        )
     except ServiceError as exc:
         log.info("Web discovery skipped: %s", exc.code)
         return []
@@ -72,9 +74,11 @@ def answer(req: GenerateRequest) -> GenerateResponse:
         stats: dict = {"strategy": "provided", "reranker_used": False}
     else:
         if req.use_web_search and settings.tavily_configured:
-            web_deadline = min(deadline - 30, time.monotonic() + settings.chat_web_budget_seconds)
-            web_future = _BoundedWeb(
-                _web_pool.submit(_discover, req, plan.query, web_deadline), web_deadline + 5
+            web_until = web_deadline(
+                deadline, settings.chat_web_budget_seconds, settings.chat_generation_reserve_seconds
+            )
+            web_future = BoundedWeb.submit(
+                _discover, req, plan.query, web_until, until=web_until + GRACE_SECONDS
             )
         retrieved = retrieval.retrieve(
             plan.query,

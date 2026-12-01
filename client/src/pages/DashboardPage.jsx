@@ -1,6 +1,7 @@
 import { Cog, FileText, TriangleAlert, Wrench } from 'lucide-react';
 
 import { SessionsByCategoryChart, SessionsOverTimeChart } from '../components/dashboard/charts';
+import { FeedbackSummary } from '../components/dashboard/FeedbackSummary';
 import {
   RecentActivity,
   RecentDocuments,
@@ -94,6 +95,10 @@ export default function DashboardPage() {
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <RecentActivity items={data.recentActivity} />
           <RecentDocuments documents={data.recentDocuments} />
+        </div>
+
+        <div className="mt-6">
+          <FeedbackSummary feedback={data.feedback} />
         </div>
       </>
     );

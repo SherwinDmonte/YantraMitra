@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { cn } from '../../lib/cn';
 import { timeAgo } from '../../lib/format';
 import { pagesText, sourceKind } from '../../lib/troubleshooting';
+import { FeedbackWidget } from '../feedback/FeedbackWidget';
 import { CitedText } from '../troubleshooting/Citations';
 import { Badge, Button } from '../ui';
 
@@ -71,7 +72,7 @@ function SourceStrip({ citations, onSelect }) {
   );
 }
 
-export function ChatMessageItem({ message, onPreview }) {
+export function ChatMessageItem({ message, onPreview, feedback }) {
   if (message.role === 'user') {
     return (
       <li className="flex justify-end gap-3" data-role="user">
@@ -107,7 +108,17 @@ export function ChatMessageItem({ message, onPreview }) {
         )}
         <SourceStrip citations={citations} onSelect={select} />
         {message.createdAt && (
-          <p className="mt-2 text-[11px] text-steel-400">{timeAgo(message.createdAt)}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-steel-400">{timeAgo(message.createdAt)}</p>
+            {message.id && (
+              <FeedbackWidget
+                compact
+                targetType="message"
+                targetId={message.id}
+                initial={feedback}
+              />
+            )}
+          </div>
         )}
       </div>
     </li>

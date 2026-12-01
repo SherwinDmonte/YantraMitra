@@ -1,7 +1,8 @@
-import { FileText, Settings, User } from 'lucide-react';
 import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from './components/layout/AppLayout';
+import ProfilePage from './pages/account/ProfilePage';
+import SettingsPage from './pages/account/SettingsPage';
 import AssistantPage from './pages/assistant/AssistantPage';
 import ChatPage from './pages/assistant/ChatPage';
 import LoginPage from './pages/auth/LoginPage';
@@ -14,18 +15,11 @@ import LandingPage from './pages/LandingPage';
 import MachineDetailPage from './pages/machines/MachineDetailPage';
 import MachinesPage from './pages/machines/MachinesPage';
 import NotFoundPage from './pages/NotFoundPage';
-import PlaceholderPage from './pages/PlaceholderPage';
 import NewTroubleshootingPage from './pages/troubleshooting/NewTroubleshootingPage';
+import ReportDetailsPage from './pages/reports/ReportDetailsPage';
 import TroubleshootingResultPage from './pages/troubleshooting/TroubleshootingResultPage';
 import { ProtectedRoute, PublicOnlyRoute } from './routes/guards';
 import { PATHS } from './routes/paths';
-
-/** Pages built in later phases (title, description, phase). */
-const UPCOMING = [
-  { path: PATHS.reportDetails(), title: 'Report Details', icon: FileText, phase: 11 },
-  { path: PATHS.profile, title: 'Profile', icon: User, phase: 11 },
-  { path: PATHS.settings, title: 'Settings', icon: Settings, phase: 11 },
-];
 
 export default function App() {
   return (
@@ -49,9 +43,9 @@ export default function App() {
           <Route path={PATHS.assistant} element={<AssistantPage />} />
           <Route path={PATHS.assistantSession()} element={<ChatPage />} />
           <Route path={PATHS.history} element={<HistoryPage />} />
-          {UPCOMING.map(({ path, ...page }) => (
-            <Route key={path} path={path} element={<PlaceholderPage {...page} />} />
-          ))}
+          <Route path={PATHS.reportDetails()} element={<ReportDetailsPage />} />
+          <Route path={PATHS.profile} element={<ProfilePage />} />
+          <Route path={PATHS.settings} element={<SettingsPage />} />
         </Route>
       </Route>
 

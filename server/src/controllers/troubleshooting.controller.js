@@ -1,5 +1,7 @@
 import {
+  ChatMessage,
   Document,
+  Feedback,
   Machine,
   TroubleshootingReport,
   TroubleshootingSession,
@@ -165,7 +167,10 @@ export async function getSession(req, res) {
   const report = session.report
     ? await TroubleshootingReport.findOne({ _id: session.report, owner: req.user._id })
     : null;
-  return sendSuccess(res, { session, report });
+  const feedback = report
+    ? await Feedback.findOne({ owner: req.user._id, targetType: 'report', report: report._id })
+    : null;
+  return sendSuccess(res, { session, report, feedback });
 }
 
 /** POST /api/troubleshooting/:id/retry - re-run a failed session. */
@@ -198,4 +203,36 @@ export async function progressCallback(req, res) {
     { stage, statusMessage: (message || STAGE_MESSAGES[stage] || stage).slice(0, 500) },
   );
   return sendSuccess(res, { updated: result.modifiedCount === 1 });
+}
+
+/**
+ * DELETE /api/troubleshooting  { confirm: "DELETE" } - remove the user's whole
+ * troubleshooting history: sessions, reports, follow-up conversations and feedback.
+ * Refused while an analysis is still running.
+ */
+export async function deleteHistory(req, res) {
+  const owner = req.user._id;
+  const running = await TroubleshootingSession.countDocuments({
+    owner,
+    status: { $in: ['pending', 'processing'] },
+  });
+  if (running) {
+    throw ApiError.conflict('An analysis is still running. Try again when it has finished.');
+  }
+  const [messages, feedback, reports, sessions] = await Promise.all([
+    ChatMessage.deleteMany({ owner }),
+    Feedback.deleteMany({ owner }),
+    TroubleshootingReport.deleteMany({ owner }),
+    TroubleshootingSession.deleteMany({ owner }),
+  ]);
+  return sendSuccess(
+    res,
+    {
+      deletedSessions: sessions.deletedCount,
+      deletedReports: reports.deletedCount,
+      deletedMessages: messages.deletedCount,
+      deletedFeedback: feedback.deletedCount,
+    },
+    { message: 'Troubleshooting history deleted' },
+  );
 }

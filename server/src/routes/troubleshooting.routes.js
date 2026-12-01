@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import {
   createSession,
+  deleteHistory,
   getSession,
   getUsage,
   listSessions,
@@ -15,6 +16,7 @@ import {
   listTroubleshootingQuerySchema,
   sessionIdParamSchema,
 } from '../validators/troubleshooting.validators.js';
+import { confirmDeleteSchema } from '../validators/report.validators.js';
 
 const router = Router();
 
@@ -23,7 +25,8 @@ router.use(protect);
 router
   .route('/')
   .get(validate({ query: listTroubleshootingQuerySchema }), listSessions)
-  .post(reportLimiter, validate({ body: createTroubleshootingSchema }), createSession);
+  .post(reportLimiter, validate({ body: createTroubleshootingSchema }), createSession)
+  .delete(validate({ body: confirmDeleteSchema }), deleteHistory);
 
 router.get('/usage', getUsage);
 router.get('/:id', validate({ params: sessionIdParamSchema }), getSession);

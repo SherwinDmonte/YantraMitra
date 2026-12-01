@@ -12,7 +12,8 @@ const app = express();
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: config.clientUrl }));
+// Content-Disposition is exposed so the browser can read the PDF download's file name.
+app.use(cors({ origin: config.clientUrl, exposedHeaders: ['Content-Disposition'] }));
 app.use(express.json({ limit: '1mb' }));
 if (config.nodeEnv !== 'test') app.use(morgan(config.isDev ? 'dev' : 'combined'));
 

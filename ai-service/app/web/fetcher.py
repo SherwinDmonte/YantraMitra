@@ -147,11 +147,20 @@ def _kind(url: str, content_type: str) -> str | None:
     return None
 
 
-def fetch(url: str) -> FetchedPage:
-    """Download one page or PDF, following up to 5 redirects. Raises FetchBlocked."""
+def fetch(url: str, deadline: float | None = None) -> FetchedPage:
+    """Download one page or PDF, following up to 5 redirects. Raises FetchBlocked.
+
+    `deadline` (time.monotonic()): each request's timeout is cut to the time left, so a
+    slow download cannot run past the caller's web budget ("deadline" if none is left).
+    """
     settings = get_settings()
     current = url
     for _ in range(_MAX_REDIRECTS + 1):
+        timeout = settings.web_fetch_timeout
+        if deadline is not None:
+            timeout = min(timeout, deadline - time.monotonic())
+            if timeout < 1:  # checked first, so a late fetch makes no request at all
+                raise FetchBlocked("deadline", current)
         if urlsplit(current).scheme not in ("http", "https"):
             raise FetchBlocked("unsupported_scheme", current)
         if _LOGIN_PATH.search(urlsplit(current).path):
@@ -161,7 +170,7 @@ def fetch(url: str) -> FetchedPage:
 
         _wait_for_host(urlsplit(current).hostname or "")
         try:
-            with _client() as client, client.stream("GET", current) as response:
+            with _client() as client, client.stream("GET", current, timeout=timeout) as response:
                 if response.is_redirect:
                     location = response.headers.get("location")
                     if not location:

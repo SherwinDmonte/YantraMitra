@@ -1,24 +1,13 @@
-import {
-  Building2,
-  Check,
-  Circle,
-  Eye,
-  EyeOff,
-  HardHat,
-  Lock,
-  Mail,
-  User,
-  UserPlus,
-} from 'lucide-react';
+import { Building2, Eye, EyeOff, HardHat, Lock, Mail, User, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { PasswordChecklist } from '../../components/auth/PasswordChecklist';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { Alert, Button, Input } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { parseApiError } from '../../lib/api';
-import { cn } from '../../lib/cn';
 import { PASSWORD_RULES } from '../../lib/constants';
 import { toast } from '../../lib/toast';
 import { PATHS } from '../../routes/paths';
@@ -34,30 +23,6 @@ function validate(form) {
   if (failedRule) errors.password = 'Password does not meet the requirements below';
   if (form.confirmPassword !== form.password) errors.confirmPassword = 'Passwords do not match';
   return errors;
-}
-
-function PasswordChecklist({ password }) {
-  return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Password requirements">
-      {PASSWORD_RULES.map((rule) => {
-        const ok = rule.test(password);
-        const Icon = ok ? Check : Circle;
-        return (
-          <li
-            key={rule.id}
-            className={cn(
-              'flex items-center gap-1.5 text-xs',
-              ok ? 'text-success-700' : 'text-steel-500',
-            )}
-          >
-            <Icon className={cn('size-3.5', !ok && 'size-2.5')} aria-hidden="true" />
-            {rule.label}
-            <span className="sr-only">{ok ? '(met)' : '(not met)'}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
 }
 
 export default function RegisterPage() {

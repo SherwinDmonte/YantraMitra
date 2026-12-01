@@ -28,3 +28,7 @@ export const documentService = {
       .then((r) => r.data);
   },
 };
+
+/** Settings > Data management: delete every document (confirm must be "DELETE"). */
+export const deleteAllDocuments = (confirm) =>
+  api.delete('/documents', { data: { confirm } }).then((r) => r.data.data);

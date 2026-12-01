@@ -559,22 +559,82 @@ def test_tests_cannot_call_real_gemini(env, monkeypatch):
 # ------------------------------------------------------------------ job deadline (D27)
 
 
-def test_bounded_web_search_gives_up_at_its_deadline():
+def test_bounded_web_search_keeps_documents_found_before_its_deadline():
+    """Owner decision 2026-12-01: when web search runs out of time, the documents it has
+    already verified are used; only unfinished downloads are left out."""
     import time
     from concurrent.futures import Future
 
-    from app.services.report import _BoundedWeb
+    from app.services.report import BoundedWeb
 
-    never = Future()  # a web search that does not finish in time
+    never = Future()  # discovery still busy with a slow download
+
+    def start(sink):
+        sink.append("verified-doc")  # verified before the budget ran out
+        return never
+
     started = time.monotonic()
-    bounded = _BoundedWeb(never, time.monotonic() + 0.2)
-    assert bounded.result() == []
-    assert bounded.timed_out and never.cancelled()
+    bounded = BoundedWeb(start, time.monotonic() + 0.2)
+    assert bounded.result() == ["verified-doc"]
+    assert bounded.timed_out and bounded.used == 1 and never.cancelled()
     assert time.monotonic() - started < 1
 
     done = Future()
-    done.set_result(["doc"])
-    assert _BoundedWeb(done, time.monotonic() + 5).result() == ["doc"]
+    done.set_result(["a", "b"])
+    finished = BoundedWeb(lambda sink: done, time.monotonic() + 5)
+    assert finished.result() == ["a", "b"] and not finished.timed_out
+
+
+def test_web_deadline_always_leaves_the_generation_reserve():
+    import time
+
+    from app.services.report import GRACE_SECONDS, web_deadline
+
+    now = time.monotonic()
+    deadline = now + 270
+    # Budget 150 s fits: 270 - 90 reserve - 5 grace = 175 s available.
+    assert abs(web_deadline(deadline, 150, 90) - (now + 150)) < 1
+    # A longer budget is cut so generation still gets its reserve.
+    assert abs(web_deadline(deadline, 250, 90) - (deadline - 90 - GRACE_SECONDS)) < 1e-6
+
+
+def test_discovery_hands_over_documents_as_they_are_verified(env, monkeypatch):
+    """A slow page does not hold back pages that are already downloaded and verified."""
+    import threading
+    import time
+
+    from app.schemas.common import MachineContext
+    from app.services.report import BoundedWeb
+    from app.web import compat, discovery, search
+    from app.web.extract import ExtractedDocument
+
+    hits = [
+        {"url": "https://fast.example.com/vl-200.pdf", "title": "Vortex VL-200 manual"},
+        {"url": "https://slow.example.com/vl-200.pdf", "title": "Vortex VL-200 manual (mirror)"},
+    ]
+    monkeypatch.setattr(search, "search", lambda *a, **k: (hits, True))
+    release = threading.Event()
+
+    def load(url, deadline=None):
+        if "slow" in url:
+            release.wait(5)  # still downloading when the budget runs out
+        return ExtractedDocument(title="Vortex VL-200 manual", kind="pdf", chunks=[]), url, None
+
+    monkeypatch.setattr(discovery, "_load_document", load)
+    monkeypatch.setattr(
+        compat, "verify", lambda **_k: compat.Verdict(accepted=True, reason="verified")
+    )
+
+    def run(sink):
+        return discovery.discover(MachineContext(**VORTEX_MACHINE), "ALM 2104", "hot", sink=sink)
+
+    from app.services.report import _web_pool
+
+    bounded = BoundedWeb(lambda sink: _web_pool.submit(run, sink), time.monotonic() + 1)
+    partial = bounded.result()
+    release.set()
+    assert bounded.timed_out
+    assert [d.url for d in partial] == ["https://fast.example.com/vl-200.pdf"]
 
 
 def test_discovery_starts_nothing_after_its_deadline(env, monkeypatch):
@@ -591,10 +651,44 @@ def test_discovery_starts_nothing_after_its_deadline(env, monkeypatch):
     assert calls == [] and found.timed_out is True and found.documents == []
 
 
+def test_fetch_after_the_web_deadline_makes_no_request_and_is_not_cached(env, monkeypatch):
+    import time
+
+    from app.web import cache, discovery, fetcher
+
+    monkeypatch.setattr(fetcher, "_client", lambda: pytest.fail("no request expected"))
+    with pytest.raises(fetcher.FetchBlocked) as info:
+        fetcher.fetch("https://example.com/manual.pdf", deadline=time.monotonic() + 0.5)
+    assert info.value.reason == "deadline"
+    document, _, reason = discovery._load_document(
+        "https://example.com/manual.pdf", deadline=time.monotonic()
+    )
+    assert document is None and reason == "deadline"
+    assert cache.get_page("https://example.com/manual.pdf") is None  # retried next time
+
+
 def test_report_deadline_stays_below_express_timeout():
     from app.core.config import Settings
 
     defaults = Settings(internal_api_key="x" * 40)
     # Express REPORT_TIMEOUT_MS defaults to 300 s; the AI job must finish before that.
-    assert defaults.report_deadline_seconds < 300
-    assert defaults.report_web_budget_seconds + defaults.gemini_timeout * 2 < 300
+    assert defaults.report_deadline_seconds == 270 < 300
+    assert defaults.report_web_budget_seconds == 150
+    # Web search (150 s) + the generation reserve (90 s) + grace fit in the deadline, and
+    # the reserve holds at least one full model call.
+    assert (
+        defaults.report_web_budget_seconds + defaults.report_generation_reserve_seconds + 5
+        <= defaults.report_deadline_seconds
+    )
+    assert defaults.report_generation_reserve_seconds >= defaults.gemini_timeout + 15
+
+
+def test_generation_reserve_is_validated():
+    from pydantic import ValidationError
+
+    from app.core.config import Settings
+
+    with pytest.raises(ValidationError, match="REPORT_GENERATION_RESERVE_SECONDS"):
+        Settings(internal_api_key="x" * 40, report_generation_reserve_seconds=300)
+    with pytest.raises(ValidationError, match="one full Gemini call"):
+        Settings(internal_api_key="x" * 40, report_generation_reserve_seconds=40)
