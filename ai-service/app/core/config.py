@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # ai-service/ directory. Relative storage paths are resolved against it so the
@@ -40,15 +40,41 @@ class Settings(BaseSettings):
         "gemini-3.5-flash-lite",
     ]
 
-    # Generation settings (Phase 9). Low temperature: factual, repeatable reports.
+    # Generation settings (Phase 9, D27). Low temperature: factual, repeatable reports.
     gemini_temperature: float = Field(default=0.2, ge=0, le=2)
-    gemini_timeout: float = Field(default=120, gt=0)  # seconds per model call
+    gemini_timeout: float = Field(default=60, gt=0)  # seconds per model call (typical: ~15 s)
     gemini_max_output_tokens: int = Field(default=8192, ge=256)
-    # Cap on the model's internal "thinking" tokens (2.5 models); -1 = model default.
+    # Cap on the PRIMARY model's internal "thinking" tokens; fallbacks use their own default
+    # (thinking off for Flash-Lite), which keeps them fast and cheap. -1 = model default.
     gemini_thinking_budget: int = Field(default=1024, ge=-1)
     gemini_max_attempts: int = Field(default=3, ge=1, le=6)  # across primary + fallbacks
+    # Per-minute rate limits: wait for the server's Retry-After when it is at most this long,
+    # otherwise move to the next model at once.
+    gemini_max_retry_wait: float = Field(default=20, ge=0)
     # Evidence chunks given to the model for a report.
     report_top_k: int = Field(default=8, ge=1, le=20)
+    # Hard deadline for one whole report (retrieval + web + model). Must stay below the
+    # Express REPORT_TIMEOUT_MS (300 s) so Express never gives up on work still running.
+    report_deadline_seconds: float = Field(default=270, ge=30)
+    # Web search gets at most this share of the deadline; slower web results are dropped.
+    report_web_budget_seconds: float = Field(default=90, ge=5)
+
+    # Confidence scoring (D25). An evidence-quality estimate, NOT a calibrated probability.
+    # Weights of each formula must sum to 1.
+    confidence_w_relevance: float = Field(default=0.35, ge=0, le=1)
+    confidence_w_trust: float = Field(default=0.15, ge=0, le=1)
+    confidence_w_model_match: float = Field(default=0.15, ge=0, le=1)
+    confidence_w_code_support: float = Field(default=0.15, ge=0, le=1)
+    confidence_w_citation_cover: float = Field(default=0.20, ge=0, le=1)
+    quality_w_relevance: float = Field(default=0.50, ge=0, le=1)
+    quality_w_trust: float = Field(default=0.25, ge=0, le=1)
+    quality_w_model_match: float = Field(default=0.25, ge=0, le=1)
+    level_high_threshold: float = Field(default=0.70, gt=0, le=1)
+    level_medium_threshold: float = Field(default=0.45, gt=0, le=1)
+    # "High" also requires this evidence relevance; otherwise the level is at most "Medium".
+    high_min_relevance: float = Field(default=0.50, ge=0, le=1)
+    # Score cap when the evidence is insufficient (no sources / model says so).
+    insufficient_evidence_cap: float = Field(default=0.20, ge=0, le=1)
 
     # Live web search: Tavily
     tavily_api_key: str = ""
@@ -150,6 +176,24 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip().startswith("["):
             return [m.strip() for m in value.split(",") if m.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _check_scoring(self):
+        conf = (
+            self.confidence_w_relevance
+            + self.confidence_w_trust
+            + self.confidence_w_model_match
+            + self.confidence_w_code_support
+            + self.confidence_w_citation_cover
+        )
+        quality = self.quality_w_relevance + self.quality_w_trust + self.quality_w_model_match
+        if abs(conf - 1) > 1e-6 or abs(quality - 1) > 1e-6:
+            raise ValueError(
+                f"Confidence weights must sum to 1 (confidence={conf:.3f}, quality={quality:.3f})"
+            )
+        if self.level_medium_threshold >= self.level_high_threshold:
+            raise ValueError("LEVEL_MEDIUM_THRESHOLD must be below LEVEL_HIGH_THRESHOLD")
+        return self
 
     @property
     def gemini_configured(self) -> bool:

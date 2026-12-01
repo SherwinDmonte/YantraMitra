@@ -151,7 +151,7 @@ def test_no_evidence_forces_requires_verification():
     assert "[S1]" not in report.safety_precautions[0]
 
 
-# ------------------------------------------------------------------ scoring
+# ------------------------------------------------------------------ scoring (D25)
 
 
 def test_confidence_is_high_for_strong_official_cited_evidence():
@@ -161,7 +161,34 @@ def test_confidence_is_high_for_strong_official_cited_evidence():
     assert confidence.level.value == "high" and confidence.score >= 0.7
     assert quality.level.value == "high" and quality.knowledge_base_sources == 1
     assert signals.code_support == 1.0 and signals.citation_cover == 1.0
-    assert "error code found in sources" in confidence.rationale
+    assert "error code found" in confidence.rationale
+    assert "not a calibrated probability" in confidence.rationale
+
+
+def test_high_requires_minimum_relevance():
+    # The browser-test case: weak relevance (0.40) but everything else perfect.
+    weakish = [chunk(final_score=0.40), chunk(final_score=0.40), chunk(final_score=0.40)]
+    confidence, quality, signals = scoring.score(weakish, llm_report(), "ALM 2104")
+    assert confidence.score >= 0.7  # the formula alone would say "high"
+    assert confidence.level.value == "medium" and signals.relevance == pytest.approx(0.40)
+    assert "Capped at medium: evidence relevance 0.40 is below 0.50" in quality.notes
+
+    strong = [chunk(final_score=0.55)] * 3
+    assert scoring.score(strong, llm_report(), "ALM 2104")[0].level.value == "high"
+
+
+def test_scores_are_clamped_and_unmeasured_relevance_is_conservative():
+    wild = [chunk(final_score=3.7, trust=1.8), chunk(final_score=-2.0, trust=-1)]
+    confidence, quality, signals = scoring.score(wild, llm_report(), None)
+    assert 0 <= signals.relevance <= 1 and 0 <= signals.trust <= 1
+    assert 0 <= confidence.score <= 1
+
+    # Without the reranker, fused RRF scores are not relevance: relevance counts as 0.
+    confidence, quality, signals = scoring.score([chunk()], llm_report(), None, reranker_used=False)
+    assert signals.relevance == 0 and signals.relevance_measured is False
+    assert confidence.level.value != "high"
+    assert "Relevance could not be measured" in quality.notes
+    assert "(not measured)" in confidence.rationale
 
 
 def test_confidence_drops_for_weak_untrusted_or_missing_evidence():
@@ -179,56 +206,184 @@ def test_confidence_drops_for_weak_untrusted_or_missing_evidence():
     assert confidence.score <= 0.2 and quality.insufficient_evidence is True
 
 
-# ------------------------------------------------------------------ LLM retries / fallbacks
+def test_weights_and_thresholds_are_configurable(env, monkeypatch):
+    from app.core.config import Settings, get_settings
+
+    monkeypatch.setenv("CONFIDENCE_W_RELEVANCE", "0.6")
+    monkeypatch.setenv("CONFIDENCE_W_TRUST", "0.1")
+    monkeypatch.setenv("CONFIDENCE_W_MODEL_MATCH", "0.1")
+    monkeypatch.setenv("CONFIDENCE_W_CODE_SUPPORT", "0.1")
+    monkeypatch.setenv("CONFIDENCE_W_CITATION_COVER", "0.1")
+    monkeypatch.setenv("LEVEL_HIGH_THRESHOLD", "0.9")
+    get_settings.cache_clear()
+    confidence, _, _ = scoring.score([chunk(final_score=0.8)], llm_report(), "ALM 2104")
+    assert confidence.score == pytest.approx(0.6 * 0.8 + 0.4) and confidence.level.value == "medium"
+
+    monkeypatch.setenv("CONFIDENCE_W_RELEVANCE", "0.9")  # weights now sum to 1.3
+    with pytest.raises(ValueError, match="must sum to 1"):
+        Settings()
+
+
+# ------------------------------------------------------------------ LLM retries / fallbacks (D27)
 
 
 @pytest.fixture
 def gemini(env, monkeypatch):
     from app.core.config import get_settings
+    from app.services import llm
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
     monkeypatch.setenv("GEMINI_MODEL", "primary-model")
-    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "fallback-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "fallback-1,fallback-2")
     get_settings.cache_clear()
-    monkeypatch.setattr("app.services.llm.time.sleep", lambda _s: None)
-    return monkeypatch
+    llm.reset_quota_state()
+    sleeps: list[float] = []
+    monkeypatch.setattr("app.services.llm.time.sleep", sleeps.append)
+    monkeypatch.sleeps = sleeps
+    yield monkeypatch
+    llm.reset_quota_state()
+
+
+def scripted(outcomes):
+    """Fake _invoke: per model, a list of exceptions / results consumed in order."""
+    calls = []
+
+    def fake(model, schema, system, user, *, primary, timeout):
+        calls.append({"model": model, "primary": primary, "timeout": timeout})
+        queue = outcomes.get(model, [])
+        result = queue.pop(0) if queue else llm_report()
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    return fake, calls
+
+
+DAILY_429 = RuntimeError(
+    "429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current "
+    "quota.', 'details': [{'violations': [{'quotaId': "
+    "'GenerateRequestsPerDayPerProjectPerModel-FreeTier'}]}, {'retryDelay': '41s'}]}}"
+)
+MINUTE_429 = RuntimeError(
+    "429 RESOURCE_EXHAUSTED. quotaId GenerateRequestsPerMinutePerProjectPerModel-FreeTier. "
+    "Please retry in 7.5s."
+)
 
 
 def test_overloaded_primary_falls_back(gemini):
     from app.services import llm
 
-    calls = []
-
-    def fake(model, schema, system, user):
-        calls.append(model)
-        if model == "primary-model":
-            raise RuntimeError("503 UNAVAILABLE: model overloaded")
-        return llm_report()
-
+    fake, calls = scripted({"primary-model": [RuntimeError("503 UNAVAILABLE: overloaded")]})
     gemini.setattr(llm, "_invoke", fake)
     result = llm.generate(LlmReport, "sys", "user")
-    assert calls == ["primary-model", "fallback-model"] and result.model == "fallback-model"
-    assert result.attempts == 2
+    assert [c["model"] for c in calls] == ["primary-model", "fallback-1"]
+    assert result.model == "fallback-1" and result.attempts == 2
+    assert gemini.sleeps == [1]  # short back-off before the fallback
+
+
+def test_thinking_budget_only_on_primary(gemini):
+    from app.services import llm
+
+    primary = llm.model_kwargs("primary-model", True, 60)
+    fallback = llm.model_kwargs("fallback-1", False, 60)
+    assert primary["thinking_budget"] == 1024 and "thinking_budget" not in fallback
+    assert primary["timeout"] == 60 and primary["max_retries"] == 0
+    assert primary["temperature"] == 0.2 and primary["max_output_tokens"] == 8192
+
+
+def test_daily_quota_switches_model_without_waiting_and_is_remembered(gemini):
+    from app.services import llm
+
+    fake, calls = scripted({"primary-model": [DAILY_429]})
+    gemini.setattr(llm, "_invoke", fake)
+    result = llm.generate(LlmReport, "sys", "user")
+    assert result.model == "fallback-1" and gemini.sleeps == []  # no waiting on daily quota
+    assert "primary-model: daily_quota" in result.events
+    assert llm.is_exhausted("primary-model")
+
+    calls.clear()
+    llm.generate(LlmReport, "sys", "user")  # the next report skips the exhausted model
+    assert [c["model"] for c in calls] == ["fallback-1"]
+
+
+def test_per_minute_limit_respects_retry_after(gemini):
+    from app.services import llm
+
+    fake, calls = scripted({"primary-model": [MINUTE_429]})
+    gemini.setattr(llm, "_invoke", fake)
+    result = llm.generate(LlmReport, "sys", "user")
+    assert gemini.sleeps == [7.5]  # waited exactly the server's retry delay
+    assert [c["model"] for c in calls] == ["primary-model", "primary-model"]
+    assert result.model == "primary-model" and not llm.is_exhausted("primary-model")
+
+
+def test_long_retry_after_switches_model_instead_of_waiting(gemini):
+    from app.services import llm
+
+    long_wait = RuntimeError("429 RESOURCE_EXHAUSTED rate limit, retryDelay: '45s'")
+    fake, calls = scripted({"primary-model": [long_wait]})
+    gemini.setattr(llm, "_invoke", fake)
+    result = llm.generate(LlmReport, "sys", "user")
+    assert gemini.sleeps == [] and result.model == "fallback-1"
+
+
+def test_all_models_out_of_daily_quota(gemini):
+    from app.services import llm
+
+    fake, _ = scripted({m: [DAILY_429] for m in ("primary-model", "fallback-1", "fallback-2")})
+    gemini.setattr(llm, "_invoke", fake)
+    with pytest.raises(ServiceError) as err:
+        llm.generate(LlmReport, "sys", "user")
+    assert err.value.status_code == 429 and err.value.code == "daily_quota_exhausted"
+    with pytest.raises(ServiceError) as again:  # fails fast without calling the API
+        llm.generate(LlmReport, "sys", "user")
+    assert again.value.code == "daily_quota_exhausted"
+
+
+def test_quota_state_resets_at_pacific_midnight():
+    from datetime import UTC, datetime
+
+    from app.services import llm
+
+    llm.reset_quota_state()
+    llm.mark_exhausted("m", now=datetime(2026, 12, 1, 6, 0, tzinfo=UTC))
+    assert llm.is_exhausted("m", now=datetime(2026, 12, 1, 7, 59, tzinfo=UTC))
+    assert not llm.is_exhausted("m", now=datetime(2026, 12, 1, 8, 0, tzinfo=UTC))
+    llm.reset_quota_state()
+
+
+def test_call_timeout_is_limited_by_the_job_deadline(gemini):
+    import time
+
+    from app.services import llm
+
+    fake, calls = scripted({})
+    gemini.setattr(llm, "_invoke", fake)
+    llm.generate(LlmReport, "sys", "user", deadline=time.monotonic() + 25)
+    assert 20 < calls[0]["timeout"] <= 25  # not the full 60 s
+
+    with pytest.raises(ServiceError) as err:
+        llm.generate(LlmReport, "sys", "user", deadline=time.monotonic() + 2)
+    assert err.value.status_code == 504 and err.value.code == "deadline_exceeded"
 
 
 def test_unparseable_output_is_retried_then_gives_up(gemini):
     from app.services import llm
 
-    gemini.setattr(llm, "_invoke", lambda *a: None)
+    fake, calls = scripted({m: [None] * 3 for m in ("primary-model", "fallback-1", "fallback-2")})
+    gemini.setattr(llm, "_invoke", fake)
     with pytest.raises(ServiceError) as err:
         llm.generate(LlmReport, "sys", "user")
     assert err.value.code == "llm_unavailable" and err.value.status_code == 503
+    assert len(calls) == 3
 
 
 def test_non_transient_error_fails_fast_without_leaking_details(gemini):
     from app.services import llm
 
-    calls = []
-
-    def fake(*_args):
-        calls.append(1)
-        raise PermissionError("400 API key not valid: test-gemini-key")
-
+    fake, calls = scripted(
+        {"primary-model": [PermissionError("400 API key not valid: test-gemini-key")]}
+    )
     gemini.setattr(llm, "_invoke", fake)
     with pytest.raises(ServiceError) as err:
         llm.generate(LlmReport, "sys", "user")
@@ -281,7 +436,7 @@ def test_report_pipeline_builds_cited_11_section_report(report_kb, client, auth,
 
     seen = {}
 
-    def fake(model, schema, system, user):
+    def fake(model, schema, system, user, **_kw):
         seen["user"] = user
         return llm_report(
             possible_causes=[
@@ -315,7 +470,7 @@ def test_report_pipeline_builds_cited_11_section_report(report_kb, client, auth,
 def test_report_without_relevant_evidence_expresses_uncertainty(report_kb, client, auth, gemini):
     from app.services import llm
 
-    gemini.setattr(llm, "_invoke", lambda *a: llm_report(insufficient_evidence=True))
+    gemini.setattr(llm, "_invoke", lambda *a, **k: llm_report(insufficient_evidence=True))
     body = _report_body(
         userId="nobody",  # no documents
         errorCode=None,
@@ -333,7 +488,7 @@ def test_report_without_relevant_evidence_expresses_uncertainty(report_kb, clien
 def test_report_with_web_search_unconfigured_still_uses_kb(report_kb, client, auth, gemini):
     from app.services import llm
 
-    gemini.setattr(llm, "_invoke", lambda *a: llm_report())
+    gemini.setattr(llm, "_invoke", lambda *a, **k: llm_report())
     body = _report_body(useWebSearch=True)  # no Tavily key in tests
     report = client.post("/internal/report", json=body, headers=auth).json()["report"]
     assert report["sources"] and report["evidenceQuality"]["webSources"] == 0
@@ -343,7 +498,7 @@ def test_report_with_web_search_unconfigured_still_uses_kb(report_kb, client, au
 def test_report_llm_unavailable_maps_to_503(report_kb, client, auth, gemini):
     from app.services import llm
 
-    def busy(*_a):
+    def busy(*_a, **_k):
         raise RuntimeError("429 RESOURCE_EXHAUSTED")
 
     gemini.setattr(llm, "_invoke", busy)
@@ -360,3 +515,47 @@ def test_tests_cannot_call_real_gemini(env, monkeypatch):
     get_settings.cache_clear()
     with pytest.raises(ServiceError):  # the AssertionError from conftest is not transient
         llm.generate(LlmReport, "sys", "user")
+
+
+# ------------------------------------------------------------------ job deadline (D27)
+
+
+def test_bounded_web_search_gives_up_at_its_deadline():
+    import time
+    from concurrent.futures import Future
+
+    from app.services.report import _BoundedWeb
+
+    never = Future()  # a web search that does not finish in time
+    started = time.monotonic()
+    bounded = _BoundedWeb(never, time.monotonic() + 0.2)
+    assert bounded.result() == []
+    assert bounded.timed_out and never.cancelled()
+    assert time.monotonic() - started < 1
+
+    done = Future()
+    done.set_result(["doc"])
+    assert _BoundedWeb(done, time.monotonic() + 5).result() == ["doc"]
+
+
+def test_discovery_starts_nothing_after_its_deadline(env, monkeypatch):
+    import time
+
+    from app.schemas.common import MachineContext
+    from app.web import discovery, search
+
+    calls = []
+    monkeypatch.setattr(search, "search", lambda *a, **k: calls.append(a) or ([], False))
+    found = discovery.discover(
+        MachineContext(**VORTEX_MACHINE), "ALM 2104", "hot", deadline=time.monotonic() - 1
+    )
+    assert calls == [] and found.timed_out is True and found.documents == []
+
+
+def test_report_deadline_stays_below_express_timeout():
+    from app.core.config import Settings
+
+    defaults = Settings(internal_api_key="x" * 40)
+    # Express REPORT_TIMEOUT_MS defaults to 300 s; the AI job must finish before that.
+    assert defaults.report_deadline_seconds < 300
+    assert defaults.report_web_budget_seconds + defaults.gemini_timeout * 2 < 300

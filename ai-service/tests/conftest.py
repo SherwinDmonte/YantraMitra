@@ -81,6 +81,7 @@ def env(tmp_path, monkeypatch):
         raise AssertionError("tests must not call the real Gemini API")
 
     monkeypatch.setattr(llm, "_invoke", no_real_llm)
+    llm.reset_quota_state()  # remembered daily-quota exhaustion is process-wide
 
     yield {"uploads": uploads, "tmp": tmp_path}
 
