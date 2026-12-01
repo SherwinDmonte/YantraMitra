@@ -3,3 +3,6 @@
 ruff==0.17.6
 pytest==9.2.0
 httpx==0.29.0
+# Build tool only (not used at runtime); >= 84.1 fixes CVE-2025-47273, CVE-2026-59890
+# and GHSA-xmj3-9gf7-h52w found by pip-audit in Phase 12.
+setuptools>=84.1.0
