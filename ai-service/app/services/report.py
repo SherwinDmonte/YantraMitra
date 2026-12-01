@@ -66,13 +66,19 @@ def _search_query(req: ReportRequest) -> str:
     return " ".join(parts)[:2000]
 
 
-def _discover(req: ReportRequest, deadline: float):
+def _discover(req: ReportRequest, deadline: float, sink: list):
     """Web documents, or [] when web search is unavailable (the KB still answers)."""
     from app.web import discovery
 
     try:
         found = discovery.discover(
-            req.machine, req.error_code, req.problem_description, 3, 5, deadline=deadline
+            req.machine,
+            req.error_code,
+            req.problem_description,
+            3,
+            5,
+            deadline=deadline,
+            sink=sink,
         )
     except ServiceError as exc:
         log.info("Web discovery skipped: %s", exc.code)
@@ -80,18 +86,33 @@ def _discover(req: ReportRequest, deadline: float):
     return found.documents
 
 
-class _BoundedWeb:
-    """Wraps the web-search Future: waits at most until the web deadline.
+GRACE_SECONDS = 5  # for a download that was cut off at the web deadline to wind down
 
-    Late results are dropped (the report continues with the knowledge base); a search
-    that has not started yet is cancelled, and a running one starts no new requests
-    after its deadline (see discovery.discover).
+
+def web_deadline(deadline: float, budget: float, reserve: float) -> float:
+    """When web search must stop: after its budget, but never later than the moment that
+    still leaves `reserve` seconds (plus the grace period) for generation and validation."""
+    return min(time.monotonic() + budget, deadline - reserve - GRACE_SECONDS)
+
+
+class BoundedWeb:
+    """Runs web discovery in the background and waits for it at most until `until`.
+
+    Documents are collected in `sink` as discovery verifies them, so when the time is
+    up the documents found so far are used (`partial`) and only unfinished downloads are
+    left out. Discovery stops starting work at its own deadline; a download still in
+    flight is cut off there too (see fetcher.fetch).
     """
 
-    def __init__(self, future, until: float) -> None:
-        self.future = future
+    def __init__(self, start, until: float) -> None:
+        self.sink: list = []
         self.until = until
         self.timed_out = False
+        self.future = start(self.sink)
+
+    @classmethod
+    def submit(cls, fn, *args, until: float):
+        return cls(lambda sink: _web_pool.submit(fn, *args, sink), until)
 
     def result(self):
         try:
@@ -99,8 +120,16 @@ class _BoundedWeb:
         except FutureTimeout:
             self.timed_out = True
             self.future.cancel()
-            log.warning("Web search exceeded its time budget; continuing without it")
-            return []
+            partial = list(self.sink)
+            log.warning(
+                "Web search exceeded its time budget; continuing with %d document(s) found so far",
+                len(partial),
+            )
+            return partial
+
+    @property
+    def used(self) -> int:
+        return len(self.sink)
 
 
 def _sources(chunks: list[EvidenceChunk]) -> list[tuple[str, EvidenceChunk]]:
@@ -119,14 +148,15 @@ def generate_report(req: ReportRequest) -> TroubleshootingReport:
     # One deadline for the whole job (below Express's REPORT_TIMEOUT_MS, so Express never
     # abandons work that is still running); web search gets a smaller share of it.
     deadline = time.monotonic() + settings.report_deadline_seconds
-    web_deadline = min(deadline, time.monotonic() + settings.report_web_budget_seconds)
+    web_until = web_deadline(
+        deadline, settings.report_web_budget_seconds, settings.report_generation_reserve_seconds
+    )
     report_progress(req.session_id, "retrieving")
 
     web_future = None
     if req.use_web_search and settings.tavily_configured:
         report_progress(req.session_id, "searching_web")
-        # A little grace after the web deadline for downloads already in flight.
-        web_future = _BoundedWeb(_web_pool.submit(_discover, req, web_deadline), web_deadline + 5)
+        web_future = BoundedWeb.submit(_discover, req, web_until, until=web_until + GRACE_SECONDS)
 
     filter_ = MetadataFilter(user_id=req.user_id, document_ids=req.document_ids or None)
     retrieved = retrieval.retrieve(
@@ -181,6 +211,10 @@ def generate_report(req: ReportRequest) -> TroubleshootingReport:
                 "llmAttempts": generation.attempts,
                 "llmEvents": generation.events,
                 "webTimedOut": bool(web_future and web_future.timed_out),
+                # Verified web documents passed on even though the web budget ran out.
+                "webPartialDocuments": web_future.used
+                if web_future and web_future.timed_out
+                else None,
                 "validation": checked.as_dict(),
                 "signals": signals.as_dict(),
             },

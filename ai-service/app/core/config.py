@@ -54,13 +54,18 @@ class Settings(BaseSettings):
     # Hard deadline for one whole report (retrieval + web + model). Must stay below the
     # Express REPORT_TIMEOUT_MS (300 s) so Express never gives up on work still running.
     report_deadline_seconds: float = Field(default=270, ge=30)
-    # Web search gets at most this share of the deadline; slower web results are dropped.
-    report_web_budget_seconds: float = Field(default=90, ge=5)
+    # Web search gets at most this much of the deadline. Documents verified by then are
+    # kept; only what is still downloading is left out.
+    report_web_budget_seconds: float = Field(default=150, ge=5)
+    # Always left for the model call(s) and validation after web search: web search ends
+    # by deadline - reserve at the latest, even if its own budget is longer.
+    report_generation_reserve_seconds: float = Field(default=90, ge=20)
 
     # Follow-up chat (Phase 10). One answer = retrieval (+ optional web) + one model call.
     # The deadline must stay below Express's CHAT_TIMEOUT_MS (120 s).
     chat_deadline_seconds: float = Field(default=90, ge=20)
     chat_web_budget_seconds: float = Field(default=40, ge=5)
+    chat_generation_reserve_seconds: float = Field(default=45, ge=15)
     chat_top_k: int = Field(default=6, ge=1, le=20)
     # Conversation memory: the last N turns are sent verbatim (each cut to the char limit);
     # the machine, original problem and report summary are always sent (pinned context).
@@ -201,6 +206,22 @@ class Settings(BaseSettings):
             )
         if self.level_medium_threshold >= self.level_high_threshold:
             raise ValueError("LEVEL_MEDIUM_THRESHOLD must be below LEVEL_HIGH_THRESHOLD")
+        # The generation reserve must fit at least one full model call, and web budget +
+        # reserve must fit in the deadline (otherwise the reserve silently shrinks the web
+        # budget, which is allowed, but a reserve larger than the deadline is a mistake).
+        for kind in ("report", "chat"):
+            deadline = getattr(self, f"{kind}_deadline_seconds")
+            reserve = getattr(self, f"{kind}_generation_reserve_seconds")
+            if reserve >= deadline:
+                raise ValueError(
+                    f"{kind.upper()}_GENERATION_RESERVE_SECONDS must be below "
+                    f"{kind.upper()}_DEADLINE_SECONDS"
+                )
+        if self.report_generation_reserve_seconds < self.gemini_timeout + 15:
+            raise ValueError(
+                "REPORT_GENERATION_RESERVE_SECONDS must leave room for one full Gemini call "
+                "(GEMINI_TIMEOUT + 15 s for retrieval and validation)"
+            )
         return self
 
     @property

@@ -6,7 +6,7 @@ with its reason, so nothing disappears silently.
 """
 
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from urllib.parse import urlsplit, urlunsplit
@@ -20,7 +20,8 @@ from app.web.extract import ExtractedDocument, ExtractionFailed, extract_html, e
 
 log = get_logger("web.discovery")
 
-_TRANSIENT = {"timeout", "network_error", "http_error"}
+# Not remembered in the cache: retried on the next request.
+_TRANSIENT = {"timeout", "network_error", "http_error", "deadline"}
 
 
 @dataclass
@@ -74,7 +75,9 @@ def _canonical(url: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, query, ""))
 
 
-def _load_document(url: str) -> tuple[ExtractedDocument | None, str | None, str | None]:
+def _load_document(
+    url: str, deadline: float | None = None
+) -> tuple[ExtractedDocument | None, str | None, str | None]:
     """(document, final_url, rejection_reason) - from the cache when possible."""
     settings = get_settings()
     cached = cache.get_page(url)
@@ -84,7 +87,7 @@ def _load_document(url: str) -> tuple[ExtractedDocument | None, str | None, str 
         return ExtractedDocument.from_dict(cached["document"]), cached.get("final_url", url), None
 
     try:
-        page = fetcher.fetch(url)
+        page = fetcher.fetch(url, deadline=deadline)
     except fetcher.FetchBlocked as exc:
         # Rules and restrictions are remembered for a day so the site is not asked again;
         # temporary failures are not cached and are retried next time.
@@ -118,8 +121,15 @@ def discover(
     max_queries: int = 3,
     max_results: int = 5,
     deadline: float | None = None,
+    sink: list | None = None,
 ) -> Discovery:
-    """`deadline` (time.monotonic()): no new search or download starts after it."""
+    """Search, download and verify web documents for a machine.
+
+    `deadline` (time.monotonic()): no new search or download starts after it, and
+    downloads in progress are cut off at it.
+    `sink`: every accepted document is also appended here the moment it is verified, so
+    a caller that stops waiting (its own budget ran out) keeps what has been found.
+    """
     started = time.perf_counter()
 
     def late() -> bool:
@@ -174,40 +184,45 @@ def discover(
     for url, _, _ in candidates[settings.web_max_fetches :]:
         result.rejected.append({"url": url, "reason": "fetch_limit"})
 
-    # 3. Fetch + extract (a few sites in parallel; each site is still rate-limited).
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        loaded = list(
-            pool.map(
-                lambda c: (None, None, "deadline") if late() else _load_document(c[0]), to_fetch
-            )
-        )
-    result.timed_out = result.timed_out or any(r[2] == "deadline" for r in loaded)
+    # 3. Fetch + extract (a few sites in parallel; each site is still rate-limited), then
+    # 4. verify each page as soon as it arrives.
+    def load(entry):
+        return (None, None, "deadline") if late() else _load_document(entry[0], deadline)
 
     retrieved_at = datetime.now(UTC).isoformat()
-    for (url, item, source), (document, final_url, reason) in zip(to_fetch, loaded, strict=True):
-        if document is None:
-            result.rejected.append({"url": url, "reason": reason})
-            continue
-        title = document.title or item.get("title") or url
-        # 4. Model-compatibility verification.
-        verdict = compat.verify(
-            title=title,
-            url=final_url or url,
-            text=document.full_text,
-            manufacturer=machine.manufacturer,
-            model=machine.model,
-            is_official=source.is_official,
-            error_codes=codes,
-        )
-        if not verdict.accepted:
-            result.rejected.append({"url": url, "reason": verdict.reason})
-            continue
-        document.document_date = document.document_date or item.get("published_date")
-        result.documents.append(
-            WebDocument(
+    accepted: dict[int, WebDocument] = {}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = {pool.submit(load, entry): i for i, entry in enumerate(to_fetch)}
+        for future in as_completed(futures):
+            i = futures[future]
+            url, item, source = to_fetch[i]
+            document, final_url, reason = future.result()
+            if document is None:
+                result.timed_out = result.timed_out or reason == "deadline"
+                result.rejected.append({"url": url, "reason": reason})
+                continue
+            title = document.title or item.get("title") or url
+            verdict = compat.verify(
+                title=title,
+                url=final_url or url,
+                text=document.full_text,
+                manufacturer=machine.manufacturer,
+                model=machine.model,
+                is_official=source.is_official,
+                error_codes=codes,
+            )
+            if not verdict.accepted:
+                result.rejected.append({"url": url, "reason": verdict.reason})
+                continue
+            document.document_date = document.document_date or item.get("published_date")
+            web_doc = WebDocument(
                 final_url or url, title, source, document, retrieved_at, verdict.mentions_code
             )
-        )
+            accepted[i] = web_doc
+            if sink is not None:
+                sink.append(web_doc)
+    # Same order as the fetch priority, whatever order the downloads finished in.
+    result.documents = [accepted[i] for i in sorted(accepted)]
 
     result.latency_ms = round((time.perf_counter() - started) * 1000, 1)
     log.info(
