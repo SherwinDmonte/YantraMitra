@@ -13,7 +13,8 @@
     "verify:machines": "node scripts/verify-machines.js",
     "verify:ai": "node scripts/verify-ai.js",
     "verify:documents": "node scripts/verify-documents.js",
-    "verify:troubleshooting": "node scripts/verify-troubleshooting.js"
+    "verify:troubleshooting": "node scripts/verify-troubleshooting.js",
+    "verify:report-limit": "node scripts/verify-report-limit.js"
   },
   "license": "MIT",
   "dependencies": {

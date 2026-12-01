@@ -3,6 +3,7 @@ import { Router } from 'express';
 import {
   createSession,
   getSession,
+  getUsage,
   listSessions,
   retrySession,
 } from '../controllers/troubleshooting.controller.js';
@@ -24,6 +25,7 @@ router
   .get(validate({ query: listTroubleshootingQuerySchema }), listSessions)
   .post(reportLimiter, validate({ body: createTroubleshootingSchema }), createSession);
 
+router.get('/usage', getUsage);
 router.get('/:id', validate({ params: sessionIdParamSchema }), getSession);
 router.post('/:id/retry', reportLimiter, validate({ params: sessionIdParamSchema }), retrySession);
 

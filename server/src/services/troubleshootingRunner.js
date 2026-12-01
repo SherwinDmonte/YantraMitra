@@ -25,6 +25,9 @@ const FRIENDLY_ERRORS = {
   llm_unavailable: 'The AI model is busy right now (free-tier limits). Please retry in a minute.',
   gemini_not_configured: 'The AI model is not configured (GEMINI_API_KEY is missing).',
   generation_failed: 'The AI model could not produce a report. Please retry.',
+  daily_quota_exhausted:
+    'The free Gemini daily quota is used up for all configured models. It resets at midnight US Pacific time; please retry after that.',
+  deadline_exceeded: 'The analysis ran out of time (the AI model was slow or busy). Please retry.',
 };
 
 /** Session snapshot -> the machine object the AI service expects (no empty fields). */

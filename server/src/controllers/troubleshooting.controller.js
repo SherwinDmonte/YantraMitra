@@ -4,6 +4,7 @@ import {
   TroubleshootingReport,
   TroubleshootingSession,
 } from '../models/index.js';
+import { releaseReportSlot, reportUsage, reserveReportSlot } from '../services/reportQuota.js';
 import { enqueue } from '../services/troubleshootingRunner.js';
 import ApiError from '../utils/ApiError.js';
 import { findOwnedOr404 } from '../utils/ownership.js';
@@ -70,23 +71,36 @@ export async function createSession(req, res) {
     documents = found.map((d) => d._id);
   }
 
-  const session = await TroubleshootingSession.create({
-    owner,
-    machine: machine?._id,
-    machineSnapshot: snapshot,
-    title: buildTitle(body.errorCode, body.problemDescription),
-    errorCode: body.errorCode,
-    problemDescription: body.problemDescription,
-    symptoms: body.symptoms,
-    useWebSearch: body.useWebSearch,
-    documents,
-    status: 'pending',
-    stage: 'queued',
-    statusMessage: STAGE_MESSAGES.queued,
-  });
+  // Counted only once the request is valid; returned if the session cannot be saved.
+  await reserveReportSlot();
+  let session;
+  try {
+    session = await TroubleshootingSession.create({
+      owner,
+      machine: machine?._id,
+      machineSnapshot: snapshot,
+      title: buildTitle(body.errorCode, body.problemDescription),
+      errorCode: body.errorCode,
+      problemDescription: body.problemDescription,
+      symptoms: body.symptoms,
+      useWebSearch: body.useWebSearch,
+      documents,
+      status: 'pending',
+      stage: 'queued',
+      statusMessage: STAGE_MESSAGES.queued,
+    });
+  } catch (err) {
+    await releaseReportSlot();
+    throw err;
+  }
   enqueue(session.id);
 
   return sendSuccess(res, { session }, { status: 202, message: 'Analysis started' });
+}
+
+/** GET /api/troubleshooting/usage - analyses started today vs DAILY_REPORT_LIMIT. */
+export async function getUsage(req, res) {
+  return sendSuccess(res, { usage: await reportUsage() });
 }
 
 /** GET /api/troubleshooting?page&limit&status&machineId&search&sort */
@@ -138,6 +152,7 @@ export async function retrySession(req, res) {
   if (session.status !== 'failed') {
     throw ApiError.conflict('Only a failed analysis can be retried');
   }
+  await reserveReportSlot(); // a retry uses the model again, so it counts too
   session.set({
     status: 'pending',
     stage: 'queued',

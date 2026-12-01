@@ -46,6 +46,8 @@ const envSchema = z.object({
   REPORT_TIMEOUT_MS: z.coerce.number().int().min(10000).default(300000),
   // Reports generated at the same time (protects the free Gemini quota); others queue.
   MAX_CONCURRENT_REPORTS: z.coerce.number().int().min(1).max(10).default(2),
+  // Analyses started per day (US Pacific day, when Gemini quotas reset); 0 = no limit.
+  DAILY_REPORT_LIMIT: z.coerce.number().int().min(0).default(20),
 
   UPLOAD_DIR: z.string().default('../storage/uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(25),
@@ -78,6 +80,7 @@ const config = Object.freeze({
     timeoutMs: env.AI_SERVICE_TIMEOUT_MS,
     reportTimeoutMs: env.REPORT_TIMEOUT_MS,
     maxConcurrentReports: env.MAX_CONCURRENT_REPORTS,
+    dailyReportLimit: env.DAILY_REPORT_LIMIT,
   },
   uploads: { dir: path.resolve(SERVER_DIR, env.UPLOAD_DIR), maxMb: env.MAX_UPLOAD_MB },
 });

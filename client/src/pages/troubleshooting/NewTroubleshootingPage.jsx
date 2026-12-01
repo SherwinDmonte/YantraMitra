@@ -109,6 +109,8 @@ export default function NewTroubleshootingPage() {
     documentIds: [],
     useWebSearch: true,
   });
+  const { data: usage } = useApi((signal) => troubleshootingService.usage({ signal }), []);
+  const limitReached = Boolean(usage?.limit) && usage.remaining === 0;
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -354,7 +356,7 @@ export default function NewTroubleshootingPage() {
                 size="lg"
                 leftIcon={Sparkles}
                 loading={submitting}
-                disabled={uploading}
+                disabled={uploading || limitReached}
               >
                 Analyse problem
               </Button>
@@ -364,6 +366,16 @@ export default function NewTroubleshootingPage() {
               <p className="text-xs text-steel-500">
                 Analysis usually takes 20–90 seconds. You can follow the progress on the next page.
               </p>
+              {usage?.limit > 0 && (
+                <p
+                  data-testid="daily-usage"
+                  className={cn('text-xs', limitReached ? 'text-danger-700' : 'text-steel-500')}
+                >
+                  {limitReached
+                    ? `Today's limit of ${usage.limit} analyses is reached; it resets at midnight US Pacific time.`
+                    : `${usage.remaining} of ${usage.limit} analyses left today (protects the free AI quota).`}
+                </p>
+              )}
             </CardBody>
           </Card>
           <Alert tone="warning" title="Safety first">

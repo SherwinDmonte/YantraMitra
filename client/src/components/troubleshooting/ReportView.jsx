@@ -111,8 +111,18 @@ export function ReportView({ report, session }) {
               source{quality.webSources === 1 ? '' : 's'} · {quality.officialSources ?? 0} official
             </span>
           </div>
+          <p className="mt-3 text-xs text-steel-600" data-testid="confidence-note">
+            Confidence is an evidence-quality estimate, not a calibrated probability: it reflects
+            how relevant, trustworthy and well-cited the sources are, not a measured chance that the
+            diagnosis is right.
+          </p>
           {report.confidence?.rationale && (
-            <p className="mt-3 text-xs text-steel-500">{report.confidence.rationale}</p>
+            <p className="mt-1 text-xs text-steel-500">
+              {report.confidence.rationale.replace(
+                /Evidence-quality estimate, not a calibrated probability\.\s*/,
+                '',
+              )}
+            </p>
           )}
           {quality.notes && <p className="mt-1 text-xs text-warning-700">{quality.notes}</p>}
         </Section>

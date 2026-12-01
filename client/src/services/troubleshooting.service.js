@@ -8,5 +8,8 @@ export const troubleshootingService = {
   /** Session with progress; `report` is set once the session is completed. */
   get: (id, { signal } = {}) =>
     api.get(`/troubleshooting/${id}`, { signal }).then((r) => r.data.data),
+  /** Analyses started today against the server's DAILY_REPORT_LIMIT (limit 0 = none). */
+  usage: ({ signal } = {}) =>
+    api.get('/troubleshooting/usage', { signal }).then((r) => r.data.data.usage),
   retry: (id) => api.post(`/troubleshooting/${id}/retry`).then((r) => r.data.data.session),
 };
