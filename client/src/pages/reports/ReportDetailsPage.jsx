@@ -117,7 +117,7 @@ export default function ReportDetailsPage() {
       <div className="space-y-6">
         <ReportView report={report} session={session} />
         <GenerationCard report={report} />
-        <div className="rounded-card border border-steel-200 bg-white px-5 py-4 shadow-card">
+        <div className="rounded-card border border-steel-200 bg-surface px-5 py-4 shadow-card">
           <FeedbackWidget
             key={report.id}
             targetType="report"

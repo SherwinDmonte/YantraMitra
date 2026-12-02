@@ -5,10 +5,10 @@ import { cn } from '../../lib/cn';
 
 const VARIANTS = {
   primary:
-    'bg-brand-500 text-steel-950 shadow-sm hover:bg-brand-400 active:bg-brand-400 disabled:bg-brand-200 disabled:text-steel-500',
+    'bg-brand-500 text-ink-950 shadow-sm hover:bg-brand-400 hover:shadow-glow active:bg-brand-400 disabled:bg-brand-200 disabled:text-steel-500 disabled:shadow-none',
   secondary:
-    'bg-white text-steel-800 border border-steel-300 shadow-sm hover:bg-steel-50 active:bg-steel-100 disabled:text-steel-400',
-  dark: 'bg-steel-900 text-white shadow-sm hover:bg-steel-800 active:bg-steel-950 disabled:bg-steel-500',
+    'bg-surface text-steel-800 border border-steel-300 shadow-sm hover:bg-steel-50 active:bg-steel-100 disabled:text-steel-400',
+  dark: 'bg-ink-900 text-white shadow-sm ring-1 ring-white/10 hover:bg-ink-800 active:bg-ink-950 disabled:bg-ink-500',
   ghost: 'text-steel-700 hover:bg-steel-100 active:bg-steel-200 disabled:text-steel-400',
   danger:
     'bg-danger-500 text-white shadow-sm hover:bg-danger-700 active:bg-danger-700 disabled:opacity-60',
@@ -23,7 +23,7 @@ const SIZES = {
 
 /**
  * Button with variants, sizes, loading state and optional icons.
- * Pass `to` to render a React Router <Link> styled as a button.
+ * Pass `to` to render a React Router <Link> styled as a button, or `href` for a plain link.
  */
 export function Button({
   variant = 'primary',
@@ -59,6 +59,15 @@ export function Button({
       {!loading && RightIcon && <RightIcon className="size-4" aria-hidden="true" />}
     </>
   );
+
+  // A plain link (e.g. to a section of the same page).
+  if (props.href) {
+    return (
+      <a className={classes} {...props}>
+        {content}
+      </a>
+    );
+  }
 
   if (to) {
     return (

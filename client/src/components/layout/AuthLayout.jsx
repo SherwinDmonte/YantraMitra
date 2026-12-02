@@ -17,7 +17,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Brand panel */}
-      <div className="bg-blueprint relative hidden flex-col justify-between overflow-hidden bg-steel-950 p-10 text-white lg:flex">
+      <div className="bg-blueprint relative hidden flex-col justify-between overflow-hidden bg-ink-950 p-10 text-white lg:flex">
         <div className="hazard-stripe absolute inset-x-0 top-0 h-1.5" aria-hidden="true" />
         <Logo />
         <div className="max-w-md">
@@ -27,8 +27,8 @@ export function AuthLayout({ title, subtitle, children, footer }) {
           </h2>
           <ul className="mt-8 space-y-4">
             {POINTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex gap-3 text-sm text-steel-300">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-steel-800 text-brand-400">
+              <li key={text} className="flex gap-3 text-sm text-ink-200">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink-800 text-brand-400">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
                 <span className="pt-1.5">{text}</span>
@@ -36,7 +36,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
             ))}
           </ul>
         </div>
-        <p className="text-xs text-steel-500 italic">{TAGLINE_HI}</p>
+        <p className="text-xs text-ink-300 italic">{TAGLINE_HI}</p>
       </div>
 
       {/* Form panel */}

@@ -27,7 +27,7 @@ flowchart LR
 
 | Service | Responsibilities |
 | ------- | ---------------- |
-| **Client** (`client/`) | React 19, React Router 7, Tailwind CSS 4, Recharts, Axios. Pages for machines, knowledge base, troubleshooting, chat, history, reports, profile and settings. Signed-in pages are code-split. |
+| **Client** (`client/`) | React 19, React Router 7, Tailwind CSS 4, Framer Motion, Recharts, Axios. Pages for machines, knowledge base, troubleshooting, chat, history, reports, profile and settings. Signed-in pages and the landing page are code-split. Light and dark themes come from one set of colour tokens that are redefined under a `.dark` class (D47). |
 | **Express API** (`server/`) | Authentication (JWT, bcrypt), ownership checks, validation (Zod), uploads (Multer), rate and daily limits, the background report queue, PDF export (pdfkit), and all MongoDB access. |
 | **AI service** (`ai-service/`) | PDF extraction and chunking, embeddings, ChromaDB and BM25 indexes, hybrid retrieval and reranking, live web discovery, Gemini generation, citation validation and confidence scoring. |
 

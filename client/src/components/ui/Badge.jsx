@@ -30,7 +30,7 @@ export function CodeTag({ children, className }) {
   return (
     <code
       className={cn(
-        'rounded bg-steel-900 px-1.5 py-0.5 font-mono text-xs font-medium text-brand-300',
+        'rounded bg-ink-900 px-1.5 py-0.5 font-mono text-xs font-medium text-brand-300',
         className,
       )}
     >

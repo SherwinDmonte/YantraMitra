@@ -27,7 +27,7 @@ export function ChartCard({ title, description, icon, chart, table, className })
           aria-pressed={view === value}
           className={cn(
             'flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors',
-            view === value ? 'bg-steel-900 text-white' : 'text-steel-500 hover:text-steel-800',
+            view === value ? 'bg-steel-900 text-steel-50' : 'text-steel-500 hover:text-steel-800',
           )}
         >
           <Icon className="size-3.5" aria-hidden="true" />
@@ -50,7 +50,7 @@ export function DataTable({ columns, rows }) {
   return (
     <div className="max-h-64 overflow-y-auto">
       <table className="min-w-full text-sm">
-        <thead className="sticky top-0 bg-white">
+        <thead className="sticky top-0 bg-surface">
           <tr className="border-b border-steel-200">
             {columns.map((c) => (
               <th

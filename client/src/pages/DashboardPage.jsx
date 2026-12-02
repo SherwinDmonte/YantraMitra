@@ -1,20 +1,23 @@
+import { m } from 'framer-motion';
 import { Cog, FileText, TriangleAlert, Wrench } from 'lucide-react';
 
 import { SessionsByCategoryChart, SessionsOverTimeChart } from '../components/dashboard/charts';
+import { CommandBanner } from '../components/dashboard/CommandBanner';
 import { FeedbackSummary } from '../components/dashboard/FeedbackSummary';
+import { KpiCard } from '../components/dashboard/KpiCard';
 import {
   RecentActivity,
   RecentDocuments,
   RecentErrorCodes,
   RecentReports,
 } from '../components/dashboard/panels';
-import { PageHeader } from '../components/layout/PageHeader';
-import { Button, ErrorState, Skeleton, StatCard } from '../components/ui';
+import { MotionRoot, Reveal } from '../components/motion/Motion';
+import { stagger } from '../components/motion/variants';
+import { ErrorState, Skeleton } from '../components/ui';
 import { useApi } from '../hooks/useApi';
 import { useAuth } from '../hooks/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatNumber } from '../lib/format';
-import { PATHS } from '../routes/paths';
 import { dashboardService } from '../services/dashboard.service';
 
 const DAYS = 30;
@@ -22,12 +25,12 @@ const DAYS = 30;
 function DashboardSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading dashboard">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-[7.5rem] rounded-card" />
+          <Skeleton key={i} className="h-[8.5rem] rounded-card" />
         ))}
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Skeleton className="h-80 rounded-card lg:col-span-2" />
         <Skeleton className="h-80 rounded-card" />
       </div>
@@ -55,68 +58,71 @@ export default function DashboardPage() {
     const { totals, charts } = data;
     body = (
       <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
+        <m.div
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          initial="hidden"
+          animate="show"
+          variants={stagger(0.1, 0.08)}
+        >
+          <KpiCard
             label="Troubleshooting sessions"
-            value={formatNumber(totals.sessions)}
+            value={totals.sessions}
             icon={Wrench}
+            tone="brand"
             hint={`${formatNumber(totals.reports)} report${totals.reports === 1 ? '' : 's'} generated`}
+            trend={charts.sessionsOverTime.map((d) => d.count)}
           />
-          <StatCard
+          <KpiCard
             label="Machines analysed"
-            value={formatNumber(totals.machinesAnalysed)}
+            value={totals.machinesAnalysed}
             icon={Cog}
+            tone="ink"
             hint={`${formatNumber(totals.machinesRegistered)} registered`}
           />
-          <StatCard
+          <KpiCard
             label="Documents uploaded"
-            value={formatNumber(totals.documents)}
+            value={totals.documents}
             icon={FileText}
+            tone="accent"
             hint={`${formatNumber(totals.documentsIndexed)} indexed`}
           />
-          <StatCard
+          <KpiCard
             label="Error codes searched"
-            value={formatNumber(totals.errorCodes)}
+            value={totals.errorCodes}
             icon={TriangleAlert}
+            tone="brand"
             hint="Distinct codes"
           />
-        </div>
+        </m.div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Reveal className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
           <SessionsOverTimeChart data={charts.sessionsOverTime} days={charts.days} />
           <SessionsByCategoryChart data={charts.sessionsByCategory} />
-        </div>
+        </Reveal>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Reveal className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
           <RecentReports reports={data.recentReports} />
           <RecentErrorCodes codes={data.recentErrorCodes} />
-        </div>
+        </Reveal>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Reveal className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <RecentActivity items={data.recentActivity} />
           <RecentDocuments documents={data.recentDocuments} />
-        </div>
+        </Reveal>
 
-        <div className="mt-6">
+        <Reveal className="mt-6">
           <FeedbackSummary feedback={data.feedback} />
-        </div>
+        </Reveal>
       </>
     );
   }
 
   return (
-    <>
-      <PageHeader
-        eyebrow="Overview"
-        title={`Welcome, ${firstName}`}
-        description="Your troubleshooting activity at a glance."
-        actions={
-          <Button to={PATHS.newTroubleshooting} leftIcon={Wrench}>
-            New troubleshooting
-          </Button>
-        }
-      />
-      {body}
-    </>
+    <MotionRoot>
+      <div className="space-y-6">
+        <CommandBanner firstName={firstName} />
+        <div>{body}</div>
+      </div>
+    </MotionRoot>
   );
 }

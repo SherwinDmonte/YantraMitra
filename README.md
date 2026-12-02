@@ -1,6 +1,36 @@
+<div align="center">
+
+<img src="docs/assets/logo.webp" alt="YantraMitra logo" width="260" />
+
 # YantraMitra
 
-**Your Intelligent Industrial Companion** · *Har Machine Ka Intelligent Saathi*
+### Your Intelligent Industrial Companion
+*Har Machine Ka Intelligent Saathi*
+
+**Describe a machine fault. Get a cited diagnosis from your own manuals.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Express 5](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-embedded-FF6446)
+![Gemini](https://img.shields.io/badge/Google-Gemini-8E75B2?logo=googlegemini&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-pytest%20%7C%20node%3Atest%20%7C%20Vitest-brightgreen)
+
+[**Features**](#key-features) ·
+[**Screenshots**](#screenshots) ·
+[**Architecture**](#architecture) ·
+[**Quick start**](#getting-started) ·
+[**Evaluation**](#evaluation) ·
+[**API**](docs/API.md) ·
+[**Design docs**](docs/ARCHITECTURE.md)
+
+</div>
+
+---
 
 YantraMitra is an AI troubleshooting assistant for industrial machines. Describe a fault and
 an error code, and it searches your own equipment manuals (and, if you allow it, official
@@ -10,13 +40,21 @@ steps, corrective actions and safety precautions, each linked to the page it cam
 It combines a MERN application with a Python FastAPI service running a **hybrid RAG**
 pipeline: ChromaDB semantic search plus BM25 keyword search, fused with Reciprocal Rank
 Fusion, reranked by a BGE cross-encoder, and grounded in Google Gemini with citation
-validation. Everything runs locally on free tiers and open-source models.
+validation. It runs on your own computer, using open-source models and free tiers.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933)
-![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB)
+<table>
+  <tr>
+    <td align="center" width="25%"><b>100%</b><br/><sub>of evaluated answers cite a source</sub></td>
+    <td align="center" width="25%"><b>100%</b><br/><sub>right manual page in the top 3 results</sub></td>
+    <td align="center" width="25%"><b>0</b><br/><sub>invented citations</sub></td>
+    <td align="center" width="25%"><b>5.1 s</b><br/><sub>median answer time</sub></td>
+  </tr>
+</table>
 
-## Contents
+<sub>Measured on 22 questions over five public manufacturer manuals; see <a href="#evaluation">Evaluation</a>.</sub>
+
+<details>
+<summary><b>Table of contents</b></summary>
 
 - [The problem](#the-problem)
 - [Key features](#key-features)
@@ -34,6 +72,8 @@ validation. Everything runs locally on free tiers and open-source models.
 - [Responsible use](#responsible-use)
 - [License](#license)
 
+</details>
+
 ## The problem
 
 When a machine stops with an alarm, a maintenance technician has to find the right
@@ -48,39 +88,77 @@ documents do not cover a question it says so instead of guessing.
 
 ## Key features
 
-- **Machine registry.** Record machines with category, manufacturer, model, serial
-  number, age and operating conditions, and see them on a dashboard.
-- **Knowledge base.** Upload PDF manuals and service guides. They are split along the
-  manual's own headings, tagged with the error codes they mention, and indexed for
-  both meaning and exact keywords.
-- **Hybrid retrieval.** Dense (BGE + ChromaDB) and keyword (BM25) search are fused with
-  Reciprocal Rank Fusion, boosted for exact error-code matches, filtered to the machine,
-  and reranked by a cross-encoder.
-- **Live web evidence (optional).** Tavily finds official manuals and service bulletins
-  for the exact model. Pages are fetched only where `robots.txt` allows it, verified to be
-  about the right model, and weighted by source trust (official > technical > third
-  party > forum).
-- **Cited troubleshooting reports.** An 11-section report (summary, machine, symptoms,
-  error-code analysis, possible causes, evidence, diagnostic steps, corrective actions,
-  safety precautions, sources, confidence) with inline `[S1]` citations you can open, and
-  live progress while it is generated.
-- **Hallucination controls.** Citations are validated against the evidence actually
-  supplied: invented source ids are removed, unsupported claims are downgraded, and
-  quotes must match their source word for word.
-- **Evidence-based confidence.** Computed from relevance, source trust, model match,
-  error-code support and citation coverage, not from the model's own opinion.
-- **Follow-up chat.** Ask "how do I check it?" after a report: the assistant keeps the
-  session's context, retrieves fresh evidence for every question and cites it.
-- **History, reports and PDF export.** Search past sessions by machine, category, error
-  code, status and date, and download any report as a PDF (Hindi text and technical
-  symbols included).
-- **Feedback, profile and settings.** Rate reports and answers, set defaults such as web
-  search, and delete your documents or history.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>📚 Knowledge base</h4>
+      Upload PDF manuals and service guides. They are split along the manual's own headings,
+      tagged with the error codes they mention, and indexed for meaning and exact keywords.
+    </td>
+    <td width="50%" valign="top">
+      <h4>🔎 Hybrid retrieval</h4>
+      Dense (BGE + ChromaDB) and keyword (BM25) search, fused with Reciprocal Rank Fusion,
+      boosted for exact error codes, filtered to the machine and reranked by a cross-encoder.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🌐 Live web evidence <sub>(optional)</sub></h4>
+      Finds official manuals and bulletins for the exact model. Pages are fetched only where
+      <code>robots.txt</code> allows it, checked to be about the right model, and weighted by
+      source trust.
+    </td>
+    <td valign="top">
+      <h4>🧾 Cited troubleshooting reports</h4>
+      An 11-section report (causes, diagnostic steps, corrective actions, safety and more)
+      with <code>[S1]</code> citations you can open, and live progress while it is written.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🛡️ Hallucination controls</h4>
+      Citations are validated against the evidence actually supplied: invented source ids
+      are removed, unsupported claims are downgraded, and quotes must match word for word.
+    </td>
+    <td valign="top">
+      <h4>📊 Evidence-based confidence</h4>
+      Computed from relevance, source trust, model match, error-code support and citation
+      coverage, not from the model's own opinion.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>💬 Follow-up chat</h4>
+      Ask "how do I check it?" after a report: the assistant keeps the session's context,
+      retrieves fresh evidence for every question and cites it.
+    </td>
+    <td valign="top">
+      <h4>🗂️ History, reports and PDF export</h4>
+      Search past sessions by machine, category, error code, status and date, and download
+      any report as a PDF (Hindi text and technical symbols included).
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>🌗 Light and dark themes</h4>
+      Follows your device's setting or your choice, with every page, chart and dialog
+      designed and contrast-checked for both.
+    </td>
+    <td valign="top">
+      <h4>🏭 Machine registry and dashboard</h4>
+      Record machines with category, model, serial number and operating conditions; the
+      dashboard shows activity, service status and feedback at a glance.
+    </td>
+  </tr>
+</table>
+
+<p align="right"><a href="#yantramitra">Back to top ↑</a></p>
 
 ## Screenshots
 
 *Screenshots are being added. Each image goes in [docs/screenshots](docs/screenshots)
-under the file name shown below.*
+under the file name shown below The app has light and dark themes; each shot can use
+whichever suits the page best.*
 
 | Page | File |
 | ---- | ---- |
@@ -127,11 +205,13 @@ flowchart LR
 The full design, with the data model, ingestion, security and the reasons behind each
 choice, is in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
+<p align="right"><a href="#yantramitra">Back to top ↑</a></p>
+
 ## Technology stack
 
 | Layer | Technology | Why |
 | ----- | ---------- | --- |
-| Frontend | React 19, Vite, React Router 7, Tailwind CSS 4, Recharts, Axios, lucide-react | Fast development builds, utility-first styling for a consistent design system, a small chart library |
+| Frontend | React 19, Vite, React Router 7, Tailwind CSS 4, Framer Motion, Recharts, Axios, lucide-react | Fast development builds; one set of design tokens drives the light and dark themes; animations load only with the pages that use them |
 | Backend | Node.js 20+, Express 5, Mongoose 9, Zod, JWT, bcrypt, Multer, Helmet, express-rate-limit, pdfkit | The MERN core; Zod validates every request; pdfkit builds PDFs without a headless browser |
 | Database | MongoDB Atlas (free M0) | Flexible documents for reports and chat, free hosted tier |
 | AI service | Python 3.11, FastAPI, Pydantic, Uvicorn | Python's ML ecosystem behind typed, documented internal contracts |
@@ -228,6 +308,9 @@ reranker (~1.1 GB) from Hugging Face; after that both run offline on the CPU.
 
 ## Configuration
 
+<details>
+<summary><b>Environment files, secrets and useful settings</b></summary>
+
 All settings live in `.env` files created from the committed `.env.example` files, which
 document every variable. Real `.env` files are git-ignored and must never be committed.
 
@@ -260,7 +343,14 @@ The confidence shown on a report is an evidence-quality estimate (relevance, tru
 model match, error-code support, citation coverage), not a calibrated probability that
 the diagnosis is correct.
 
+</details>
+
+<p align="right"><a href="#yantramitra">Back to top ↑</a></p>
+
 ## Running and troubleshooting
+
+<details>
+<summary><b>Common problems and fixes</b></summary>
 
 | Symptom | Fix |
 | ------- | --- |
@@ -276,6 +366,10 @@ the diagnosis is correct.
 
 Run the AI service with a single worker: several workers would open the embedded
 ChromaDB store at the same time.
+
+</details>
+
+<p align="right"><a href="#yantramitra">Back to top ↑</a></p>
 
 ## API
 
@@ -299,6 +393,8 @@ endpoints for ingestion, retrieval, web search and generation.
 | Lint and format | `npm run lint` (root); `ruff check .` and `ruff format --check .` in `ai-service/` | ESLint, Prettier and Ruff |
 
 The unit and integration tests need no API keys and never touch your own database.
+
+<p align="right"><a href="#yantramitra">Back to top ↑</a></p>
 
 ## Evaluation
 
@@ -333,15 +429,21 @@ repository; each question records the expected manual and page.
 This is a small set (22 questions, 5 manuals); it shows the pipeline behaves as designed,
 not how it performs on every manual.
 
+<p align="right"><a href="#yantramitra">Back to top ↑</a></p>
+
 ## Accessibility
 
 The interface targets WCAG 2.1 AA: text and controls meet contrast requirements, every
 page works with the keyboard alone (skip link, visible focus, focus kept inside dialogs
 and returned on close), and form fields, icon-only buttons and status messages are
-labelled for screen readers. It was checked with axe-core on every page and with a
-keyboard-only walkthrough.
+labelled for screen readers. Both themes were checked with axe-core on every page, on
+desktop and mobile, and with a keyboard-only walkthrough. Animations respect the system
+"reduce motion" setting.
 
 ## Limitations and future work
+
+<details>
+<summary><b>Current limitations and possible improvements</b></summary>
 
 **Current limitations**
 
@@ -364,6 +466,10 @@ keyboard-only walkthrough.
 - Wiring diagrams and parts lists as structured data
 - A larger evaluation set covering more manufacturers and document types
 - `httpOnly` cookie sessions and a client/server ChromaDB for a hosted, multi-user deployment
+
+</details>
+
+<p align="right"><a href="#yantramitra">Back to top ↑</a></p>
 
 ## Responsible use
 

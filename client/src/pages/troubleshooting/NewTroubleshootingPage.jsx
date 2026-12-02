@@ -81,7 +81,7 @@ function ModeButton({ active, onClick, children }) {
       aria-pressed={active}
       className={cn(
         'flex-1 rounded-md px-3 py-2 text-sm font-medium transition',
-        active ? 'bg-white text-steel-900 shadow-sm' : 'text-steel-600 hover:text-steel-900',
+        active ? 'bg-surface text-steel-900 shadow-sm' : 'text-steel-600 hover:text-steel-900',
       )}
     >
       {children}

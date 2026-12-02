@@ -50,7 +50,7 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-steel-900 text-xs font-semibold text-brand-300">
+        <span className="flex size-8 items-center justify-center rounded-full bg-ink-900 text-xs font-semibold text-brand-300 ring-1 ring-white/10">
           {initials(user?.name)}
         </span>
         <span className="hidden text-left sm:block">
@@ -69,7 +69,7 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-40 mt-2 w-56 animate-fade-in overflow-hidden rounded-lg border border-steel-200 bg-white py-1 shadow-lg"
+          className="absolute right-0 z-40 mt-2 w-56 animate-fade-in overflow-hidden rounded-lg border border-steel-200 bg-surface py-1 shadow-lg"
         >
           <div className="border-b border-steel-100 px-3 py-2.5">
             <p className="truncate text-sm font-medium text-steel-900">{user?.name}</p>

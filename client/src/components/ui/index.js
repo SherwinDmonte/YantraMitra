@@ -15,3 +15,4 @@ export {
 export { Table } from './Table';
 export { Tabs } from './Tabs';
 export { Toaster } from './Toaster';
+export { ThemeSelect, ThemeToggle } from './ThemeToggle';

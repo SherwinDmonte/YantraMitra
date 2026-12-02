@@ -2,10 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="YantraMitra - AI-powered industrial troubleshooting assistant" />
+    <meta
+      name="description"
+      content="YantraMitra - AI troubleshooting assistant for industrial machines, with cited answers from your own manuals"
+    />
+    <meta name="theme-color" content="#040d1c" />
     <title>YantraMitra | Your Intelligent Industrial Companion</title>
+    <script>
+      // Apply the theme before the first paint so dark mode never flashes white (D47).
+      // Keep the key and logic in sync with src/lib/theme.js.
+      (function () {
+        try {
+          var pref = localStorage.getItem('yantramitra.theme') || 'system';
+          var dark =
+            pref === 'dark' ||
+            (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {
+          /* storage blocked: keep the light theme */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

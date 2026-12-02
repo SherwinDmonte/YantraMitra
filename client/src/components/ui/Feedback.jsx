@@ -34,7 +34,7 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-card border border-dashed border-steel-300 bg-white px-6 py-12 text-center',
+        'flex flex-col items-center justify-center rounded-card border border-dashed border-steel-300 bg-surface px-6 py-12 text-center',
         className,
       )}
     >

@@ -1,34 +1,48 @@
 import { Link } from 'react-router-dom';
 
+import markUrl from '../../assets/logo-mark.webp';
 import { cn } from '../../lib/cn';
 
-/** Gear-and-spark mark: a machine (yantra) with an intelligent core. */
-export function LogoMark({ className }) {
+/**
+ * The YantraMitra mark (robot technician, gear and manual) in its navy tile (D46).
+ * The artwork has its own dark background, so the tile looks the same on both themes.
+ */
+export function LogoMark({ className, alt = '' }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn('size-8', className)} aria-hidden="true">
-      <rect width="32" height="32" rx="8" className="fill-brand-500" />
-      <path
-        d="M16 6.5l1.6 2.6 3-.6.6 3 2.6 1.6-1.4 2.9 1.4 2.9-2.6 1.6-.6 3-3-.6L16 25.5l-1.6-2.6-3 .6-.6-3-2.6-1.6 1.4-2.9-1.4-2.9 2.6-1.6.6-3 3 .6z"
-        className="fill-steel-950"
-      />
-      <circle cx="16" cy="16" r="4.2" className="fill-brand-400" />
-      <circle cx="16" cy="16" r="1.6" className="fill-steel-950" />
-    </svg>
+    <img
+      src={markUrl}
+      alt={alt}
+      width="32"
+      height="32"
+      decoding="async"
+      draggable="false"
+      className={cn('size-8 shrink-0 rounded-lg bg-ink-950 ring-1 ring-white/10', className)}
+    />
   );
 }
 
-export function Logo({ to = '/', collapsed = false, tone = 'light', className }) {
+/**
+ * Mark + wordmark. tone="light" is for dark backgrounds (sidebar, hero panels);
+ * tone="dark" follows the theme (dark text in light mode, light text in dark mode).
+ */
+export function Logo({ to = '/', collapsed = false, tone = 'light', size = 'md', className }) {
   return (
     <Link
       to={to}
-      className={cn('flex items-center gap-2.5', className)}
+      className={cn('group flex items-center gap-2.5', className)}
       aria-label="YantraMitra home"
     >
-      <LogoMark />
+      <LogoMark
+        className={cn(
+          'transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3',
+          size === 'lg' && 'size-11 rounded-xl',
+        )}
+      />
       {!collapsed && (
         <span
           className={cn(
-            'text-lg font-bold tracking-tight',
+            'font-bold tracking-tight',
+            size === 'lg' ? 'text-2xl' : 'text-lg',
             tone === 'light' ? 'text-white' : 'text-steel-900',
           )}
         >

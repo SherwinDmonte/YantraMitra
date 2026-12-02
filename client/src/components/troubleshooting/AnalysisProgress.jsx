@@ -42,7 +42,7 @@ export function AnalysisProgress({ session }) {
                   className={cn(
                     'flex size-6 shrink-0 items-center justify-center rounded-full text-xs',
                     done && 'bg-success-500 text-white',
-                    active && 'bg-brand-700 text-white',
+                    active && 'bg-brand-solid text-white',
                     !done && !active && 'bg-steel-100 text-steel-500',
                   )}
                 >

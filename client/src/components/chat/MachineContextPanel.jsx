@@ -25,7 +25,7 @@ export function MachineContextPanel({ session }) {
   return (
     <section
       aria-label="Machine context"
-      className="rounded-card border border-steel-200 bg-steel-900 text-steel-100 shadow-card"
+      className="rounded-card border border-ink-800 bg-ink-900 text-ink-100 shadow-card"
     >
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -42,16 +42,20 @@ export function MachineContextPanel({ session }) {
           </div>
         </div>
         {session.errorCode && (
-          <div className="flex items-center gap-2 text-xs text-steel-300">
+          <div className="flex items-center gap-2 text-xs text-ink-200">
             Error code
-            <CodeTag className="!bg-steel-800 !text-brand-300 ring-steel-700">
+            <CodeTag className="!bg-ink-800 !text-brand-300 ring-ink-700">
               {session.errorCode}
             </CodeTag>
           </div>
         )}
         {session.report && (
-          <div className="rounded-md bg-white px-2.5 py-1">
-            <ConfidenceMeter level={session.report.confidence} label="Report confidence" />
+          <div className="rounded-md bg-ink-800 px-2.5 py-1 ring-1 ring-white/10">
+            <ConfidenceMeter
+              level={session.report.confidence}
+              label="Report confidence"
+              tone="onDark"
+            />
           </div>
         )}
         <div className="flex items-center gap-2">
@@ -67,7 +71,7 @@ export function MachineContextPanel({ session }) {
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
-            className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-steel-300 hover:bg-steel-800 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+            className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-ink-200 hover:bg-ink-800 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
           >
             Details
             <ChevronDown
@@ -78,19 +82,19 @@ export function MachineContextPanel({ session }) {
         </div>
       </div>
       {open && (
-        <div className="grid gap-4 border-t border-steel-800 px-5 py-4 text-sm md:grid-cols-2">
+        <div className="grid gap-4 border-t border-ink-800 px-5 py-4 text-sm md:grid-cols-2">
           <div>
-            <p className="text-xs font-semibold text-steel-500 uppercase">Reported problem</p>
-            <p className="mt-1 text-steel-200">{session.problemDescription}</p>
+            <p className="text-xs font-semibold text-ink-300 uppercase">Reported problem</p>
+            <p className="mt-1 text-ink-100">{session.problemDescription}</p>
             {session.symptoms?.length > 0 && (
-              <p className="mt-2 text-xs text-steel-500">Symptoms: {session.symptoms.join(', ')}</p>
+              <p className="mt-2 text-xs text-ink-300">Symptoms: {session.symptoms.join(', ')}</p>
             )}
           </div>
           <div>
             {session.report?.problemSummary && (
               <>
-                <p className="text-xs font-semibold text-steel-500 uppercase">Report summary</p>
-                <p className="mt-1 text-steel-200">
+                <p className="text-xs font-semibold text-ink-300 uppercase">Report summary</p>
+                <p className="mt-1 text-ink-100">
                   {session.report.problemSummary.replace(
                     /\s*\[S\d{1,3}(?:\s*,\s*S\d{1,3})*\]/g,
                     '',
@@ -102,8 +106,8 @@ export function MachineContextPanel({ session }) {
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                 {details.map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="text-steel-500">{k}</dt>
-                    <dd className="text-steel-200">{v}</dd>
+                    <dt className="text-ink-300">{k}</dt>
+                    <dd className="text-ink-100">{v}</dd>
                   </div>
                 ))}
               </dl>

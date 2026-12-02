@@ -14,7 +14,7 @@ function Avatar({ role }) {
     <span
       className={cn(
         'grid size-8 shrink-0 place-items-center rounded-full',
-        role === 'user' ? 'bg-steel-200 text-steel-700' : 'bg-brand-500 text-steel-950',
+        role === 'user' ? 'bg-steel-200 text-steel-700' : 'bg-brand-500 text-ink-950',
       )}
       aria-hidden="true"
     >
@@ -54,7 +54,7 @@ function SourceStrip({ citations, onSelect }) {
               <button
                 type="button"
                 onClick={() => onSelect(c.sourceId)}
-                className="flex max-w-full items-center sm:max-w-[18rem] gap-2 rounded-md border border-steel-200 bg-white px-2 py-1 text-left text-xs hover:border-brand-300 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+                className="flex max-w-full items-center sm:max-w-[18rem] gap-2 rounded-md border border-steel-200 bg-surface px-2 py-1 text-left text-xs hover:border-brand-300 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
               >
                 {/* The accessible name is the visible text plus a hidden verb, with real
                     spaces between the parts (WCAG 2.5.3 label in name). */}
@@ -82,7 +82,7 @@ export function ChatMessageItem({ message, onPreview, feedback }) {
   if (message.role === 'user') {
     return (
       <li className="flex justify-end gap-3" data-role="user">
-        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-700 px-4 py-2.5 text-sm whitespace-pre-wrap text-white shadow-sm sm:max-w-[75%]">
+        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-solid px-4 py-2.5 text-sm whitespace-pre-wrap text-white shadow-sm sm:max-w-[75%]">
           {message.content}
         </div>
         <Avatar role="user" />
@@ -95,7 +95,7 @@ export function ChatMessageItem({ message, onPreview, feedback }) {
   return (
     <li className="flex gap-3" data-role="assistant">
       <Avatar role="assistant" />
-      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-steel-200 bg-white px-4 py-3 shadow-sm sm:max-w-[85%]">
+      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-steel-200 bg-surface px-4 py-3 shadow-sm sm:max-w-[85%]">
         {message.insufficientEvidence && (
           <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-warning-700">
             <AlertTriangle className="size-3.5" aria-hidden="true" />
@@ -142,7 +142,7 @@ export function TypingIndicator({ startedAt }) {
   return (
     <li className="flex gap-3" role="status" aria-live="polite" data-testid="typing">
       <Avatar role="assistant" />
-      <div className="rounded-2xl rounded-tl-sm border border-steel-200 bg-white px-4 py-3 shadow-sm">
+      <div className="rounded-2xl rounded-tl-sm border border-steel-200 bg-surface px-4 py-3 shadow-sm">
         <div className="flex items-center gap-3">
           <span className="flex gap-1" aria-hidden="true">
             {[0, 1, 2].map((i) => (

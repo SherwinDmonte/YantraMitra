@@ -23,7 +23,7 @@ function IconToggle({ active, label, icon: Icon, onClick, disabled, tone }) {
           ? tone === 'good'
             ? 'border-success-500/40 bg-success-50 text-success-700'
             : 'border-danger-500/40 bg-danger-50 text-danger-700'
-          : 'border-steel-200 bg-white text-steel-500 hover:bg-steel-50 hover:text-steel-800',
+          : 'border-steel-200 bg-surface text-steel-500 hover:bg-steel-50 hover:text-steel-800',
       )}
     >
       <Icon className="size-4" aria-hidden="true" />
@@ -123,7 +123,7 @@ export function FeedbackWidget({ targetType, targetId, initial, compact = false,
       {open && (
         <form
           aria-label={`What was wrong with this ${subject}?`}
-          className="mt-3 space-y-3 rounded-lg border border-steel-200 bg-white p-3"
+          className="mt-3 space-y-3 rounded-lg border border-steel-200 bg-surface p-3"
           onSubmit={(e) => {
             e.preventDefault();
             save(type, comment);

@@ -17,18 +17,20 @@ import { ChartCard, DataTable } from './ChartCard';
 
 /*
  * Chart styling (single-series charts, so no legend — the card title names the series):
- * - Mark colour: brand-600 (#d95c06), validated >= 3:1 contrast on the white surface.
+ * - Colours are theme tokens (CSS variables), so charts follow light/dark mode (D47).
+ * - Mark: --color-chart-mark, validated >= 3:1 contrast on the card surface in each theme.
  * - Thin bars with 4px rounded data-ends, recessive grid, text in steel ink.
  */
-const MARK = '#d95c06';
-const GRID = '#eceef2'; // steel-100
-const AXIS_TEXT = { fill: '#66758c', fontSize: 12 }; // steel-500
+const MARK = 'var(--color-chart-mark)';
+const GRID = 'var(--color-steel-100)';
+const CURSOR = 'var(--color-steel-100)';
+const AXIS_TEXT = { fill: 'var(--color-steel-500)', fontSize: 12 };
 
 function ChartTooltip({ active, payload, label, labelFormatter }) {
   if (!active || !payload?.length) return null;
   const value = payload[0].value;
   return (
-    <div className="rounded-lg border border-steel-200 bg-white px-3 py-2 text-sm shadow-lg">
+    <div className="rounded-lg border border-steel-200 bg-surface px-3 py-2 text-sm shadow-lg">
       <p className="text-xs text-steel-500">
         {labelFormatter ? labelFormatter(label, payload) : label}
       </p>
@@ -74,7 +76,7 @@ export function SessionsOverTimeChart({ data, days }) {
             />
             <YAxis allowDecimals={false} tick={AXIS_TEXT} tickLine={false} axisLine={false} />
             <Tooltip
-              cursor={{ fill: '#f6f7f9' }}
+              cursor={{ fill: CURSOR }}
               content={<ChartTooltip labelFormatter={(l) => formatDayKey(l)} />}
             />
             <Bar dataKey="count" fill={MARK} radius={[4, 4, 0, 0]} maxBarSize={18} />
@@ -133,17 +135,17 @@ export function SessionsByCategoryChart({ data }) {
               type="category"
               dataKey="label"
               width={130}
-              tick={{ ...AXIS_TEXT, fill: '#424c5e' }}
+              tick={{ ...AXIS_TEXT, fill: 'var(--color-steel-700)' }}
               tickLine={false}
               axisLine={false}
             />
-            <Tooltip cursor={{ fill: '#f6f7f9' }} content={<ChartTooltip />} />
+            <Tooltip cursor={{ fill: CURSOR }} content={<ChartTooltip />} />
             <Bar dataKey="count" fill={MARK} radius={[0, 4, 4, 0]} maxBarSize={18}>
               {/* Direct value labels: a short ranked list, so every bar is labelled. */}
               <LabelList
                 dataKey="count"
                 position="right"
-                style={{ fill: '#2b323e', fontSize: 12, fontWeight: 600 }}
+                style={{ fill: 'var(--color-steel-800)', fontSize: 12, fontWeight: 600 }}
               />
             </Bar>
           </BarChart>

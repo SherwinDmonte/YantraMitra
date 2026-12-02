@@ -9,7 +9,7 @@ export function Toaster() {
       toastOptions={{
         duration: 3500,
         className:
-          '!rounded-lg !border !border-steel-200 !bg-white !px-4 !py-3 !text-sm !text-steel-800 !shadow-lg',
+          '!rounded-lg !border !border-steel-200 !bg-surface !px-4 !py-3 !text-sm !text-steel-800 !shadow-lg',
       }}
     />
   );

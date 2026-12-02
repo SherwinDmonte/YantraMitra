@@ -1,8 +1,17 @@
-import { Database, Globe, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Database, Globe, Palette, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { PageHeader } from '../../components/layout/PageHeader';
-import { Alert, Button, Card, CardBody, CardHeader, Input, Modal } from '../../components/ui';
+import {
+  Alert,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Input,
+  Modal,
+  ThemeSelect,
+} from '../../components/ui';
 import { useApi } from '../../hooks/useApi';
 import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -106,8 +115,7 @@ function Preferences({ user, setUser }) {
           </div>
         </fieldset>
 
-        <div className="flex items-center justify-between gap-3 border-t border-steel-100 pt-4">
-          <p className="text-xs text-steel-500">YantraMitra uses a light theme only.</p>
+        <div className="flex items-center justify-end gap-3 border-t border-steel-100 pt-4">
           <Button onClick={save} loading={saving} disabled={!dirty}>
             Save settings
           </Button>
@@ -258,14 +266,35 @@ function DataManagement() {
   );
 }
 
+/** Light, dark or follow the system (D47). Stored in this browser, not the account. */
+function Appearance() {
+  return (
+    <Card>
+      <CardHeader
+        icon={Palette}
+        title="Appearance"
+        description="Choose a theme, or follow your device's light or dark setting. Saved in this browser."
+      />
+      <CardBody>
+        <ThemeSelect />
+      </CardBody>
+    </Card>
+  );
+}
+
 export default function SettingsPage() {
   useDocumentTitle('Settings');
   const { user, setUser } = useAuth();
   if (!user) return null;
   return (
     <>
-      <PageHeader eyebrow="Account" title="Settings" description="Defaults and your data." />
+      <PageHeader
+        eyebrow="Account"
+        title="Settings"
+        description="Appearance, defaults and your data."
+      />
       <div className="max-w-4xl space-y-6">
+        <Appearance />
         <Preferences key={user.updatedAt} user={user} setUser={setUser} />
         <DataManagement />
       </div>
