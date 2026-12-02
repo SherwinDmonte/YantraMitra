@@ -27,7 +27,7 @@ export function AppLayout() {
     <div className="min-h-screen">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:shadow"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:text-steel-900 focus:py-2 focus:shadow"
       >
         Skip to content
       </a>
@@ -52,7 +52,10 @@ export function AppLayout() {
         >
           {/* Pages are loaded on demand (route-level code splitting); the shell stays visible. */}
           <Suspense fallback={<PageLoader />}>
-            <Outlet />
+            {/* Re-keyed per page so each page fades in (CSS only; off with reduced motion). */}
+            <div key={location.pathname} className="animate-page-in">
+              <Outlet />
+            </div>
           </Suspense>
         </main>
       </div>

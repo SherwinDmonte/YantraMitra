@@ -1,16 +1,16 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from './components/layout/AppLayout';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
-import LandingPage from './pages/LandingPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { ProtectedRoute, PublicOnlyRoute } from './routes/guards';
 import { PATHS } from './routes/paths';
 
-// Signed-in pages are split into their own chunks and loaded on first visit (12.1.5);
-// the public pages stay in the main bundle so the first screen appears at once.
+// Signed-in pages are split into their own chunks and loaded on first visit (12.1.5).
+// The landing page is split too: its animations (Framer Motion) load only with it (D44).
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const ProfilePage = lazy(() => import('./pages/account/ProfilePage'));
 const SettingsPage = lazy(() => import('./pages/account/SettingsPage'));
 const AssistantPage = lazy(() => import('./pages/assistant/AssistantPage'));
@@ -30,7 +30,14 @@ const TroubleshootingResultPage = lazy(
 export default function App() {
   return (
     <Routes>
-      <Route path={PATHS.landing} element={<LandingPage />} />
+      <Route
+        path={PATHS.landing}
+        element={
+          <Suspense fallback={<div className="min-h-screen bg-ink-950" />}>
+            <LandingPage />
+          </Suspense>
+        }
+      />
 
       <Route element={<PublicOnlyRoute />}>
         <Route path={PATHS.login} element={<LoginPage />} />

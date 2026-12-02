@@ -17,9 +17,7 @@ function NavItem({ item, collapsed, onNavigate }) {
         cn(
           'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
           collapsed && 'justify-center px-0',
-          isActive
-            ? 'bg-steel-800 text-white'
-            : 'text-steel-300 hover:bg-steel-800/60 hover:text-white',
+          isActive ? 'bg-ink-800 text-white' : 'text-ink-200 hover:bg-ink-800/70 hover:text-white',
         )
       }
     >
@@ -31,7 +29,7 @@ function NavItem({ item, collapsed, onNavigate }) {
           <Icon
             className={cn(
               'size-5 shrink-0',
-              isActive ? 'text-brand-400' : 'text-steel-500 group-hover:text-steel-200',
+              isActive ? 'text-brand-400' : 'text-ink-400 group-hover:text-ink-100',
             )}
             aria-hidden="true"
           />
@@ -43,7 +41,7 @@ function NavItem({ item, collapsed, onNavigate }) {
 }
 
 /**
- * Dark steel sidebar.
+ * Navy sidebar (fixed ink palette: dark in both themes).
  * - Desktop: fixed column that can collapse to icons only.
  * - Mobile: off-canvas drawer opened from the top bar.
  */
@@ -52,7 +50,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
     const isCollapsed = collapsed && !isMobile;
     const onNavigate = isMobile ? onCloseMobile : undefined;
     return (
-      <div className="flex h-full flex-col bg-steel-950 text-white">
+      <div className="flex h-full flex-col bg-ink-950 text-white">
         <div className="hazard-stripe h-1 shrink-0" aria-hidden="true" />
         <div
           className={cn(
@@ -65,7 +63,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             <button
               type="button"
               onClick={onCloseMobile}
-              className="rounded-md p-1.5 text-steel-500 hover:bg-steel-800 hover:text-white"
+              className="rounded-md p-1.5 text-ink-400 hover:bg-ink-800 hover:text-white"
               aria-label="Close navigation"
             >
               <X className="size-5" />
@@ -79,7 +77,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             onClick={onNavigate}
             title={isCollapsed ? 'Start troubleshooting' : undefined}
             className={cn(
-              'flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 text-sm font-semibold text-steel-950 shadow-sm transition-colors hover:bg-brand-400',
+              'flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 text-sm font-semibold text-ink-950 shadow-sm transition-colors hover:bg-brand-400',
             )}
           >
             <Plus className="size-4" aria-hidden="true" />
@@ -91,7 +89,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
           {NAV_SECTIONS.map((section) => (
             <div key={section.title}>
               {!isCollapsed && (
-                <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-steel-500 uppercase">
+                <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-ink-400 uppercase">
                   {section.title}
                 </p>
               )}
@@ -109,7 +107,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
           ))}
         </nav>
 
-        <div className="space-y-0.5 border-t border-steel-800 px-3 py-3">
+        <div className="space-y-0.5 border-t border-ink-800 px-3 py-3">
           {ACCOUNT_NAV.map((item) => (
             <NavItem key={item.to} item={item} collapsed={isCollapsed} onNavigate={onNavigate} />
           ))}
@@ -118,7 +116,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
               type="button"
               onClick={onToggleCollapse}
               className={cn(
-                'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-steel-500 transition-colors hover:bg-steel-800/60 hover:text-white',
+                'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-400 transition-colors hover:bg-ink-800/70 hover:text-white',
                 isCollapsed && 'justify-center px-0',
               )}
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -159,7 +157,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
           aria-label="Navigation"
         >
           <div
-            className="absolute inset-0 animate-fade-in bg-steel-950/60"
+            className="absolute inset-0 animate-fade-in bg-ink-950/70"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

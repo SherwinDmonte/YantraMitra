@@ -44,12 +44,25 @@ const CONFIDENCE = {
   high: { label: 'High', bars: 3, color: 'bg-success-500', text: 'text-success-700' },
 };
 
-/** Three-segment meter for report confidence / evidence quality. */
-export function ConfidenceMeter({ level = 'low', label = 'Confidence', className }) {
+// Fixed colours for panels that are dark in both themes (e.g. the chat's machine panel).
+const ON_DARK_TEXT = {
+  low: 'text-danger-500',
+  medium: 'text-warning-500',
+  high: 'text-success-500',
+};
+
+/**
+ * Three-segment meter for report confidence / evidence quality.
+ * tone="onDark" for always-dark panels; the default follows the theme.
+ */
+export function ConfidenceMeter({ level = 'low', label = 'Confidence', tone, className }) {
   const cfg = CONFIDENCE[level] ?? CONFIDENCE.low;
+  const onDark = tone === 'onDark';
   return (
     <div className={cn('inline-flex items-center gap-2', className)}>
-      <span className="text-xs font-medium text-steel-500">{label}</span>
+      <span className={cn('text-xs font-medium', onDark ? 'text-ink-200' : 'text-steel-500')}>
+        {label}
+      </span>
       <div
         className="flex gap-0.5"
         role="meter"
@@ -61,11 +74,16 @@ export function ConfidenceMeter({ level = 'low', label = 'Confidence', className
         {[1, 2, 3].map((i) => (
           <span
             key={i}
-            className={cn('h-2 w-5 rounded-sm', i <= cfg.bars ? cfg.color : 'bg-steel-200')}
+            className={cn(
+              'h-2 w-5 rounded-sm',
+              i <= cfg.bars ? cfg.color : onDark ? 'bg-ink-600' : 'bg-steel-200',
+            )}
           />
         ))}
       </div>
-      <span className={cn('text-xs font-semibold', cfg.text)}>{cfg.label}</span>
+      <span className={cn('text-xs font-semibold', onDark ? ON_DARK_TEXT[level] : cfg.text)}>
+        {cfg.label}
+      </span>
     </div>
   );
 }

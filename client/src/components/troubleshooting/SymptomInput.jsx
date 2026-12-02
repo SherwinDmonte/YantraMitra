@@ -46,7 +46,7 @@ export function SymptomInput({ value, onChange, error, hint }) {
       </label>
       <div
         className={cn(
-          'flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border bg-white px-2 py-1.5 focus-within:ring-2',
+          'flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border bg-surface px-2 py-1.5 focus-within:ring-2',
           error
             ? 'border-danger-500 focus-within:ring-danger-500/20'
             : 'border-steel-300 focus-within:border-brand-500 focus-within:ring-brand-500/20',

@@ -12,7 +12,7 @@ export function Table({ columns, rows, loading = false, onRowClick, empty, class
   return (
     <div
       className={cn(
-        'relative overflow-x-auto rounded-card border border-steel-200 bg-white',
+        'relative overflow-x-auto rounded-card border border-steel-200 bg-surface',
         className,
       )}
     >

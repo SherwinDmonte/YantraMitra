@@ -31,7 +31,7 @@ function SessionCard({ session }) {
     <li>
       <Link
         to={PATHS.assistantSession(session.id)}
-        className="group flex h-full flex-col rounded-card border border-steel-200 bg-white p-4 shadow-card transition hover:border-brand-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+        className="group flex h-full flex-col rounded-card border border-steel-200 bg-surface p-4 shadow-card transition hover:border-brand-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
       >
         <div className="flex items-start gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-steel-100 text-steel-600 group-hover:bg-brand-50 group-hover:text-brand-600">

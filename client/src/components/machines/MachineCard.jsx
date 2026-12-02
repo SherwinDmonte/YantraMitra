@@ -13,10 +13,10 @@ export function MachineCard({ machine }) {
   return (
     <Link
       to={PATHS.machineDetails(machine.id)}
-      className="group flex flex-col rounded-card border border-steel-200 bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-steel-300 hover:shadow-md"
+      className="group flex flex-col rounded-card border border-steel-200 bg-surface p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-steel-300 hover:shadow-md"
     >
       <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-steel-900 text-brand-400">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-ink-900 text-brand-400 ring-1 ring-white/10">
           <CategoryIcon category={machine.category} />
         </div>
         <div className="min-w-0 flex-1">

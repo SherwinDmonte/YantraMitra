@@ -43,8 +43,8 @@ function Composer({ disabled, busy, onSend, draft, setDraft, web, setWeb, usage 
   };
 
   return (
-    <form onSubmit={submit} className="border-t border-steel-200 bg-white p-3 sm:p-4">
-      <div className="flex items-end gap-2 rounded-xl border border-steel-300 bg-white px-3 py-2 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
+    <form onSubmit={submit} className="border-t border-steel-200 bg-surface p-3 sm:p-4">
+      <div className="flex items-end gap-2 rounded-xl border border-steel-300 bg-surface px-3 py-2 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20">
         <label htmlFor="chat-input" className="sr-only">
           Ask a follow-up question
         </label>
@@ -208,7 +208,7 @@ function Conversation({ sessionId }) {
                     key={s}
                     type="button"
                     onClick={() => setDraft(s)}
-                    className="rounded-full border border-steel-200 bg-white px-3 py-1.5 text-xs text-steel-700 hover:border-brand-300 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+                    className="rounded-full border border-steel-200 bg-surface px-3 py-1.5 text-xs text-steel-700 hover:border-brand-300 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
                   >
                     {s}
                   </button>

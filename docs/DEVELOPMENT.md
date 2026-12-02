@@ -31,18 +31,22 @@ Examples:
 ```
 feat(server): add JWT login endpoint
 chore(ai): pin chromadb and rank-bm25 versions
-docs: update tasks.md after phase 1
+docs: record decision D12 in DECISIONS.md
 ```
 
 ## Code Quality
 
 | Area | Tooling | Command |
 | ---- | ------- | ------- |
-| client | ESLint + Prettier | `npm --prefix client run lint` / `run format` |
-| server | ESLint + Prettier | `npm --prefix server run lint` / `run format` |
+| client | ESLint + Prettier + Vitest | `npm --prefix client run lint` / `run format` / `test` |
+| server | ESLint + Prettier + Node test runner | `npm --prefix server run lint` / `run format` / `test` |
 | ai-service | Ruff + pytest | `.venv\Scripts\python -m ruff check .` / `-m ruff format .` / `-m pytest` |
+
+Before merging a phase, also run the end-to-end suites (`npm run verify:<suite>` in
+`server/`, with the AI service running) and `npm run check:secrets`.
 
 ## Secrets
 
 Never commit `.env` files, API keys, database credentials or private documents. Only
-`.env.example` files (with empty placeholders) are tracked.
+`.env.example` files (with empty placeholders) are tracked. `npm run check:secrets`
+scans the whole git history for anything that looks like a key or connection string.

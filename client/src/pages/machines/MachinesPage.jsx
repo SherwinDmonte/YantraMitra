@@ -31,7 +31,7 @@ const SORT_OPTIONS = [
 
 function CardSkeleton() {
   return (
-    <div className="rounded-card border border-steel-200 bg-white p-5">
+    <div className="rounded-card border border-steel-200 bg-surface p-5">
       <div className="flex gap-3">
         <Skeleton className="size-10" />
         <div className="flex-1 space-y-2">

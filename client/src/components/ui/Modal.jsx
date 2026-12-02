@@ -66,7 +66,7 @@ export function Modal({ open, onClose, title, description, size = 'md', footer, 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 animate-fade-in bg-steel-950/60 backdrop-blur-[2px]"
+        className="absolute inset-0 animate-fade-in bg-ink-950/70 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -77,7 +77,7 @@ export function Modal({ open, onClose, title, description, size = 'md', footer, 
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'relative w-full animate-fade-in rounded-card bg-white shadow-xl focus:outline-none',
+          'relative w-full animate-fade-in rounded-card bg-surface shadow-xl focus:outline-none',
           SIZES[size],
         )}
       >

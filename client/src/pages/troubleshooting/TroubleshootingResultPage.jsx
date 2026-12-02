@@ -112,7 +112,7 @@ export default function TroubleshootingResultPage() {
       {session.status === 'completed' && report && (
         <>
           <ReportView report={report} session={session} />
-          <div className="mt-6 rounded-card border border-steel-200 bg-white px-5 py-4 shadow-card">
+          <div className="mt-6 rounded-card border border-steel-200 bg-surface px-5 py-4 shadow-card">
             <FeedbackWidget
               key={report.id}
               targetType="report"

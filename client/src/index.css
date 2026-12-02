@@ -1,11 +1,19 @@
 @import 'tailwindcss';
 
+/* `dark:` utilities apply inside <html class="dark"> (set before first paint in index.html). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * YantraMitra design tokens
  * -------------------------
- * steel  : cool graphite neutrals (UI chrome, text, borders)
- * brand  : safety amber (primary actions, highlights) — the colour of industrial signage
- * status : success / warning / danger / info for machine and document states
+ * steel   : neutrals for the page, text and borders. They are REDEFINED in dark mode (below), so
+ *           components written with steel-* adapt to both themes without extra classes.
+ * surface : cards, menus, inputs (white in light mode, deep navy in dark mode)
+ * ink     : fixed navy taken from the logo, for areas that stay dark in both themes
+ *           (sidebar, hero and auth panels, overlays, code tags)
+ * brand   : safety amber (primary actions, highlights) - the colour of industrial signage
+ * accent  : cyan from the logo's swoosh, for AI glows and highlights
+ * status  : success / warning / danger / info for machine and document states
  */
 @theme {
   --font-sans:
@@ -27,6 +35,20 @@
   --color-steel-900: #1c2129;
   --color-steel-950: #12151b;
 
+  --color-surface: #ffffff;
+
+  --color-ink-50: #eef3fa;
+  --color-ink-100: #d9e2f0;
+  --color-ink-200: #bccadf;
+  --color-ink-300: #96a8c4;
+  --color-ink-400: #7d90b0;
+  --color-ink-500: #5a6c8c;
+  --color-ink-600: #3d4e6e;
+  --color-ink-700: #26365a;
+  --color-ink-800: #16243f;
+  --color-ink-900: #0b1830;
+  --color-ink-950: #040d1c;
+
   --color-brand-50: #fff8eb;
   --color-brand-100: #feeac7;
   --color-brand-200: #fdd38a;
@@ -37,25 +59,45 @@
   --color-brand-700: #b43e09;
   --color-brand-800: #92300e;
   --color-brand-900: #78290f;
+  /* Fixed dark amber for surfaces that carry white text in both themes */
+  --color-brand-solid: #b43e09;
+
+  --color-accent-300: #67e8f9;
+  --color-accent-400: #22d3ee;
+  --color-accent-500: #06b6d4;
+  --color-accent-600: #0891b2;
+  --color-accent-700: #0e7490;
 
   --color-success-50: #ecfdf3;
   --color-success-500: #16a34a;
   --color-success-700: #15803d;
   --color-warning-50: #fefce8;
   --color-warning-500: #eab308;
+  --color-warning-600: #ca8a04;
   --color-warning-700: #a16207;
+  --color-warning-800: #854d0e;
   --color-danger-50: #fef2f2;
   --color-danger-500: #dc2626;
+  --color-danger-600: #dc2626;
   --color-danger-700: #b91c1c;
   --color-info-50: #eff6ff;
   --color-info-500: #2563eb;
   --color-info-700: #1d4ed8;
 
+  /* Chart marks (single series): validated >= 3:1 against the card surface in each theme */
+  --color-chart-mark: #d95c06;
+
   --radius-card: 0.75rem;
   --shadow-card: 0 1px 2px 0 rgb(18 21 27 / 0.06), 0 1px 3px 0 rgb(18 21 27 / 0.08);
+  --shadow-lift: 0 10px 30px -12px rgb(18 21 27 / 0.25);
+  --shadow-glow: 0 0 0 1px rgb(245 126 11 / 0.25), 0 8px 32px -8px rgb(245 126 11 / 0.45);
 
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-slide-in: slide-in 200ms ease-out;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2.4s ease-out infinite;
+  --animate-shimmer: shimmer 2.2s linear infinite;
+  --animate-page-in: page-in 220ms ease-out both;
 
   @keyframes fade-in {
     from {
@@ -73,6 +115,95 @@
       transform: translateX(0);
     }
   }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      box-shadow: 0 0 0 0 rgb(34 211 238 / 0.45);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 10px rgb(34 211 238 / 0);
+    }
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+/*
+ * Dark theme: the same token names with dark values. Navy-tinted to match the logo.
+ * Text pairs were checked for WCAG AA contrast on the page and on cards.
+ */
+.dark {
+  color-scheme: dark;
+
+  --color-steel-50: #050c18;
+  --color-steel-100: #0e1829;
+  --color-steel-200: #1d2a42;
+  --color-steel-300: #2d3d5a;
+  --color-steel-400: #52648a;
+  --color-steel-500: #94a3bd;
+  --color-steel-600: #aab7cc;
+  --color-steel-700: #c1ccdc;
+  --color-steel-800: #d5dde9;
+  --color-steel-900: #e6ecf4;
+  --color-steel-950: #f3f6fb;
+
+  --color-surface: #0b1526;
+
+  --color-brand-50: #241606;
+  --color-brand-100: #33200a;
+  --color-brand-200: #4a2e0d;
+  --color-brand-600: #fb9f24;
+  --color-brand-700: #fcb84d;
+  --color-brand-800: #fdd38a;
+  --color-brand-900: #feeac7;
+
+  --color-accent-700: #67e8f9;
+
+  --color-success-50: #0b2116;
+  --color-success-700: #4ade80;
+  --color-warning-50: #261f05;
+  --color-warning-600: #facc15;
+  --color-warning-700: #facc15;
+  --color-warning-800: #fde047;
+  --color-danger-50: #2a0d0d;
+  --color-danger-600: #f87171;
+  --color-danger-700: #f87171;
+  --color-info-50: #0b1a33;
+  --color-info-700: #60a5fa;
+
+  --color-chart-mark: #fb9f24;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --shadow-lift: 0 14px 34px -12px rgb(0 0 0 / 0.7);
+}
+
+:root {
+  color-scheme: light;
 }
 
 @layer base {
@@ -83,6 +214,18 @@
 
   body {
     @apply bg-steel-50 font-sans text-steel-900;
+  }
+
+  /* Smooth colour change when the theme is switched (only while switching, see theme.js). */
+  .theme-transition,
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease,
+      fill 200ms ease !important;
   }
 
   :focus-visible {
@@ -99,13 +242,103 @@
     background-size: 32px 32px;
   }
 
+  /* The same grid in the current text colour, for light or dark page backgrounds */
+  .bg-grid {
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--color-steel-400) 14%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--color-steel-400) 14%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 40px 40px;
+  }
+
   /* Diagonal hazard stripe accent */
   .hazard-stripe {
     background-image: repeating-linear-gradient(
       -45deg,
       var(--color-brand-500) 0 10px,
-      var(--color-steel-900) 10px 20px
+      var(--color-ink-900) 10px 20px
     );
+  }
+
+  /* Orange-to-cyan text, matching the logo's swoosh */
+  .text-gradient {
+    background-image: linear-gradient(90deg, var(--color-brand-400), var(--color-accent-400));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Card with a hairline gradient border that lights up on hover */
+  .glow-card {
+    position: relative;
+    isolation: isolate;
+  }
+  .glow-card::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-brand-500) 55%, transparent),
+      transparent 40%,
+      transparent 60%,
+      color-mix(in srgb, var(--color-accent-400) 55%, transparent)
+    );
+    opacity: 0;
+    transition: opacity 250ms ease;
+  }
+  .glow-card:hover::before,
+  .glow-card:focus-within::before {
+    opacity: 1;
+  }
+
+  /* Connector with dashes flowing left to right (pipeline diagram) */
+  .flow-line {
+    background-image: linear-gradient(90deg, var(--color-brand-500) 0 50%, transparent 50% 100%);
+    background-size: 12px 2px;
+    opacity: 0.7;
+    animation: flow 1.2s linear infinite;
+  }
+  @keyframes flow {
+    to {
+      background-position: 12px 0;
+    }
+  }
+
+  /* Endless horizontal strip (machine categories); pauses on hover */
+  .marquee {
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .marquee-track {
+    animation: marquee 40s linear infinite;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* Skeleton shimmer for loading placeholders */
+  .shimmer {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-steel-100) 0%,
+      var(--color-steel-200) 50%,
+      var(--color-steel-100) 100%
+    );
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
   }
 }
 
@@ -126,9 +359,17 @@
   animation: source-flash 1.6s ease-out;
 }
 
+/* Respect the system "reduce motion" setting for every CSS animation and transition. */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .source-flash {
-    animation-duration: 0.01s;
     box-shadow: 0 0 0 2px var(--color-brand-500);
   }
 }

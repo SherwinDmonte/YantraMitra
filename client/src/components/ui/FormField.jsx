@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { cn } from '../../lib/cn';
 
 const controlBase =
-  'block w-full rounded-lg border bg-white text-sm text-steel-900 shadow-sm transition-colors ' +
+  'block w-full rounded-lg border bg-surface text-sm text-steel-900 shadow-sm transition-colors ' +
   'placeholder:text-steel-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-steel-100 disabled:text-steel-500';
 
 const controlState = (error) =>
