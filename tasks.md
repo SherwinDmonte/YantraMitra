@@ -34,9 +34,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 12 complete on `feature/phase-12-quality`, awaiting owner approval (not merged into `main`) |
-| **Last completed task** | 12.5.2: Phase 12 committed, pushed and reported |
-| **Next task** | Owner review of Phase 12 and decision D41; then merge, and Phase 13 when the owner starts it |
+| **Current phase** | Phase 12 approved and merged into `main` (2026-12-02); Phase 13 on hold until the owner starts it |
+| **Last completed task** | 12.5.2: Phase 12 approved and merged into `main` |
+| **Next task** | Phase 13 task 13.1.1, when the owner starts Phase 13 |
 | **Last updated** | 2026-12-02 |
 
 ### Phase Overview
@@ -54,7 +54,7 @@
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ✅ Completed & approved (merged into `main`) |
 | 10 | Conversational Troubleshooting (Chat) & History | ✅ Completed & approved (merged into `main`) |
 | 11 | Reports, PDF Export, Feedback, Profile & Settings | ✅ Completed & approved (merged into `main`) |
-| 12 | UI/UX Polish, Testing & Quality Assurance | ✅ Completed, awaiting approval (not merged) |
+| 12 | UI/UX Polish, Testing & Quality Assurance | ✅ Completed & approved (merged into `main`) |
 | 13 | Documentation & GitHub Showcase | ⬜ Pending |
 
 ---
@@ -658,7 +658,7 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D38 | Applying preferences | "Web search by default" sets the New Troubleshooting checkbox (follow-up questions keep web search off by default, D32); preferred categories are listed first in category pickers, and a single preferred category is pre-selected | ✅ Approved (2026-12-01) |
 | D39 | Report web-search budget | **Owner decision 2026-12-01:** `REPORT_WEB_BUDGET_SECONDS` 90 → 150, overall deadline stays 270 s. Web search must also end by deadline − `REPORT_GENERATION_RESERVE_SECONDS` (90 s, validated to fit one full Gemini call) − 5 s grace, so generation and validation always keep their time. Discovery verifies each page as soon as it downloads and hands it over at once; when the budget runs out, documents already verified are used (`webPartialDocuments` in the report metadata) and only unfinished downloads are left out. Each download's timeout is cut to the time left, and a late fetch makes no request (not cached, retried next time). Chat uses the same mechanism (40 s budget, 45 s reserve) | ✅ Approved (2026-12-01) |
 | D40 | Backend test runner (changes D6) | **Node's built-in test runner (`node:test`)** with Supertest and `mongodb-memory-server` instead of Jest. Every current Jest 30 release adds moderate `npm audit` advisories through its dependencies, while `node:test` needs no package. Tests run against an in-memory MongoDB and a fake AI service (no API keys, no Gemini calls) and refuse to start against a non-local database | ✅ Owner decision (2026-12-01, chosen when asked during 12.2.1) |
-| D41 | Accessibility colour changes | To meet WCAG 2.1 AA contrast: primary buttons (and the sidebar's "New troubleshooting") use **dark text on the brand orange** (`steel-950` on `brand-500`) instead of white text (contrast 2.7:1 → 6.9:1; AA needs 4.5:1); `steel-500` darkened `#66758c` → `#5b687e` (5.6:1 on white, so it also passes on the light grey panels) and used for all secondary text in place of `steel-400` (3.1:1); orange text and links use `brand-700`; the user's chat bubble and the "analysing" badge use `brand-700` with white text (5.8:1). The look stays the same palette; buttons read as orange with dark labels | **Proposed** (implemented on the Phase 12 branch, awaiting owner approval) |
+| D41 | Accessibility colour changes | To meet WCAG 2.1 AA contrast: primary buttons (and the sidebar's "New troubleshooting") use **dark text on the brand orange** (`steel-950` on `brand-500`) instead of white text (contrast 2.7:1 → 6.9:1; AA needs 4.5:1); `steel-500` darkened `#66758c` → `#5b687e` (5.6:1 on white, so it also passes on the light grey panels) and used for all secondary text in place of `steel-400` (3.1:1); orange text and links use `brand-700`; the user's chat bubble and the "analysing" badge use `brand-700` with white text (5.8:1). The look stays the same palette; buttons read as orange with dark labels | ✅ Approved (2026-12-02) |
 
 ---
 
@@ -718,3 +718,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-12-01 | D36–D38 approved; D35 approved with changes and implemented (bundled Noto Sans + Devanagari PDF font with math/symbol glyphs, script-run shaping); D23 / 8.5.3 dropped; D39: web budget 150 s with a 90 s generation reserve and partial web evidence kept; `cross-spawn` scheduled for Phase 12 (12.3.5). Found and fixed while implementing: WOFF2 fonts cannot be embedded by pdfkit (WOFF used), merged font line spacing too tall (metrics set), a section heading left alone at a page end. Verified: pytest 208, verify:reports 56, all verify suites, browser 49/49. Not merged |
 | 2026-12-01 | Phase 11 approved by the owner and merged into `main`. Phase 12 on hold until the owner starts it |
 | 2026-12-02 | Phase 12 complete: `cross-spawn` 7.1.2 (12.3.5); backend tests with `node:test` + Supertest + in-memory MongoDB (52, D40); client tests with Vitest + React Testing Library (25); `check:secrets` history scan; route-level code splitting (943 → 401 kB); WCAG 2.1 AA pass (contrast, focus trap, skip link, semantics; colour changes proposed as D41); answer-quality evaluation script; README Testing, Evaluation and Accessibility sections. Found and fixed: tokens issued ~2 s before a password change stayed valid; dialogs did not keep focus; the skip link did not move focus; 210 contrast failures; a mobile overflow on New Troubleshooting. Cleaned up test residue left by Phase 12 UI audits (50 search-index chunks and 15 upload folders of deleted test accounts). Verified: pytest 208, server 52, client 25, all 8 verify suites, browser walkthroughs 232/232, keyboard 13/13, axe 0 violations, npm audit 0. Not merged |
+| 2026-12-02 | Phase 12 and decision D41 approved by the owner; Phase 12 merged into `main`. Phase 13 on hold until the owner starts it |
