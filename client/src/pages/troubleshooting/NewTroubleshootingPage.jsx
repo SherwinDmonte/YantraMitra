@@ -177,7 +177,11 @@ export default function NewTroubleshootingPage() {
         description="Describe the problem. YantraMitra searches your manuals (and, if enabled, official documentation online) and writes a cited, evidence-based report."
       />
 
-      <form onSubmit={onSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+      >
         <div className="space-y-6">
           {formError && <Alert>{formError}</Alert>}
 
