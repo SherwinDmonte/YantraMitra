@@ -34,9 +34,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 12 approved and merged into `main` (2026-12-02); Phase 13 on hold until the owner starts it |
-| **Last completed task** | 12.5.2: Phase 12 approved and merged into `main` |
-| **Next task** | Phase 13 task 13.1.1, when the owner starts Phase 13 |
+| **Current phase** | Phase 13 in progress on `feature/phase-13-docs`: documentation done, awaiting the owner's screenshots, review (M13) and metadata approval |
+| **Last completed task** | 13.3.3: fresh-clone test |
+| **Next task** | 13.1.7 screenshots (owner), then owner review (M13), 13.3.4 metadata after approval, merge, 13.3.5 tag `v1.0.0` |
 | **Last updated** | 2026-12-02 |
 
 ### Phase Overview
@@ -55,7 +55,7 @@
 | 10 | Conversational Troubleshooting (Chat) & History | ✅ Completed & approved (merged into `main`) |
 | 11 | Reports, PDF Export, Feedback, Profile & Settings | ✅ Completed & approved (merged into `main`) |
 | 12 | UI/UX Polish, Testing & Quality Assurance | ✅ Completed & approved (merged into `main`) |
-| 13 | Documentation & GitHub Showcase | ⬜ Pending |
+| 13 | Documentation & GitHub Showcase | 🔄 In progress: awaiting owner screenshots and review |
 
 ---
 
@@ -584,31 +584,31 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** A polished, well-documented GitHub repository that presents the project.
 
 #### 13.1 README.md
-- ⬜ **13.1.1** Project overview, tagline, problem statement, key features
-- ⬜ **13.1.2** Architecture section with diagrams (system architecture, RAG pipeline, data model); Mermaid or images in `docs/`
-- ⬜ **13.1.3** Technology stack with justification
-- ⬜ **13.1.4** Prerequisites, installation, environment variables (referencing `.env.example` files)
-- ⬜ **13.1.5** Local execution guide (AI service with embedded ChromaDB → server → client) and troubleshooting tips (e.g. resetting `storage/chroma`, rebuilding the BM25 index)
-- ⬜ **13.1.6** API overview (link to the Postman collection and FastAPI `/docs`)
-- ⬜ **13.1.7** Screenshots of the key pages 👤 (M13)
-- ⬜ **13.1.8** Evaluation results, limitations, and future improvements (OCR, multilingual support, image-based diagnosis, etc.)
-- ⬜ **13.1.9** Legal/ethics note: source respect, safety disclaimer, no bundled copyrighted manuals
+- ✅ **13.1.1** Project overview, tagline, problem statement, key features: *README: tagline, problem statement, key features*
+- ✅ **13.1.2** Architecture section with diagrams (system architecture, RAG pipeline, data model); Mermaid or images in `docs/`: *two Mermaid diagrams in the README (system, RAG pipeline); `docs/ARCHITECTURE.md` adds the data model, ingestion and report sequence diagrams*
+- ✅ **13.1.3** Technology stack with justification: *table with a reason for each choice*
+- ✅ **13.1.4** Prerequisites, installation, environment variables (referencing `.env.example` files): *prerequisites incl. free accounts and disk space, step-by-step install, required and useful variables; a Windows long-path warning added after the fresh-clone test (13.3.3)*
+- ✅ **13.1.5** Local execution guide (AI service with embedded ChromaDB → server → client) and troubleshooting tips (e.g. resetting `storage/chroma`, rebuilding the BM25 index): *`npm run dev` and the manual start order, URLs, first steps with the sample manuals, a troubleshooting table (MongoDB access, internal key, slow first start, scanned PDFs, quota, resetting `storage/chroma` + Re-index, rebuilding `storage/bm25`, web cache)*
+- ✅ **13.1.6** API overview (link to the Postman collection and FastAPI `/docs`): *README API section linking `docs/API.md`, the Postman collection and FastAPI `/docs`*
+- 👤 **13.1.7** Screenshots of the key pages 👤 (M13): *the owner takes the screenshots (D43); the README lists the 8 shots with file names, `docs/screenshots/README.md` gives tips; images are linked in once provided*
+- ✅ **13.1.8** Evaluation results, limitations, and future improvements (OCR, multilingual support, image-based diagnosis, etc.): *retrieval and answer tables (Phase 12), limitations and seven possible improvements*
+- ✅ **13.1.9** Legal/ethics note: source respect, safety disclaimer, no bundled copyrighted manuals: *"Responsible use": safety disclaimer, robots.txt and access restrictions, fictional sample manuals only, where data goes*
 
 #### 13.2 Supporting Documents
-- ⬜ **13.2.1** `docs/ARCHITECTURE.md` (detailed design and RAG decisions)
-- ⬜ **13.2.2** `docs/API.md` (endpoint reference)
-- ⬜ **13.2.3** `LICENSE` (e.g. MIT; owner to choose)
-- ⬜ **13.2.4** Optional `CONTRIBUTING.md`
+- ✅ **13.2.1** `docs/ARCHITECTURE.md` (detailed design and RAG decisions): *system overview, layout, data model, ingestion, hybrid retrieval, web retrieval, report generation, chat, security, testing, limits; each choice linked to its decision*
+- ✅ **13.2.2** `docs/API.md` (endpoint reference): *every Express route with bodies, filters, limits and status codes, plus the internal AI endpoints; checked against the validators*
+- ✅ **13.2.3** `LICENSE` (e.g. MIT; owner to choose): *MIT (D42)*
+- ❌ ~~**13.2.4** Optional `CONTRIBUTING.md`~~: *not written (owner decision, D43)*
 
 #### 13.3 Repository Hygiene
-- ⬜ **13.3.1** Verify `.gitignore` coverage; no `node_modules`, venv, caches, models, uploads, ChromaDB data, BM25 snapshots, or `.env` files committed
-- ⬜ **13.3.2** Verify that `requirements.txt` and `package.json` files are complete and pinned
-- ⬜ **13.3.3** Fresh-clone test: follow the README from scratch on a clean folder
-- ⬜ **13.3.4** GitHub repository metadata: description, topics, About section
-- ⬜ **13.3.5** Optional: tag release `v1.0.0`
+- ✅ **13.3.1** Verify `.gitignore` coverage; no `node_modules`, venv, caches, models, uploads, ChromaDB data, BM25 snapshots, or `.env` files committed: *292 tracked files: no `.env`, `node_modules`, venv, caches, models, uploads, ChromaDB data or BM25 snapshots (only `.gitkeep` placeholders); largest tracked file 164 kB*
+- ✅ **13.3.2** Verify that `requirements.txt` and `package.json` files are complete and pinned: *both npm lockfiles committed (exact versions via the lockfile); every top-level Python package pinned with `==`. Transitive Python packages are not locked (no lock tool, to keep pip-only setup)*
+- ✅ **13.3.3** Fresh-clone test: follow the README from scratch on a clean folder: *clean clone into a new folder, README steps followed exactly: npm install 34 s, Python setup 16 min (PyTorch and the model libraries); server 52, client 25, pytest 208, build OK; all three services started and connected. Found: in a deep folder `pip install` fails on Windows' 260-character path limit, so the README now warns about it. The clone (with copied `.env` files) was deleted afterwards*
+- ⛔ **13.3.4** GitHub repository metadata: description, topics, About section: *description and topics proposed in the Phase 13 report; applied only after owner approval (D43)*
+- ⛔ **13.3.5** Optional: tag release `v1.0.0`: *tag `v1.0.0` on `main` after the final merge is approved (D43)*
 
 #### 13.4 Phase Closure
-- ⬜ **13.4.1** Final push, final `tasks.md` update, final project completion report
+- 🔄 **13.4.1** Final push, final `tasks.md` update, final project completion report: *branch pushed and report posted; final closure after the screenshots, metadata approval and merge*
 
 ---
 
@@ -721,3 +721,4 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-12-01 | Phase 11 approved by the owner and merged into `main`. Phase 12 on hold until the owner starts it |
 | 2026-12-02 | Phase 12 complete: `cross-spawn` 7.1.2 (12.3.5); backend tests with `node:test` + Supertest + in-memory MongoDB (52, D40); client tests with Vitest + React Testing Library (25); `check:secrets` history scan; route-level code splitting (943 → 401 kB); WCAG 2.1 AA pass (contrast, focus trap, skip link, semantics; colour changes proposed as D41); answer-quality evaluation script; README Testing, Evaluation and Accessibility sections. Found and fixed: tokens issued ~2 s before a password change stayed valid; dialogs did not keep focus; the skip link did not move focus; 210 contrast failures; a mobile overflow on New Troubleshooting. Cleaned up test residue left by Phase 12 UI audits (50 search-index chunks and 15 upload folders of deleted test accounts). Verified: pytest 208, server 52, client 25, all 8 verify suites, browser walkthroughs 232/232, keyboard 13/13, axe 0 violations, npm audit 0. Not merged |
 | 2026-12-02 | Phase 12 and decision D41 approved by the owner; Phase 12 merged into `main`. Phase 13 on hold until the owner starts it |
+| 2026-12-02 | Phase 13 started (owner decisions D42 MIT license, D43 scope). README rewritten (overview, problem, features, diagrams, stack with reasons, install, configuration, troubleshooting, API, testing, evaluation, limitations, responsible use); `docs/ARCHITECTURE.md`, `docs/API.md`, `LICENSE`, screenshot shot list; repository hygiene checked; fresh-clone test passed (found and documented the Windows long-path limit). Waiting for the owner's screenshots and review |

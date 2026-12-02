@@ -163,6 +163,11 @@ Gemini and Tavily.
 
 No Docker is needed: ChromaDB runs inside the Python service.
 
+> **Windows path length.** Some Python packages install files with very long paths.
+> Clone into a short folder such as `C:\Projects\YantraMitra` (under about 100
+> characters), or [enable long paths](https://pip.pypa.io/warnings/enable-long-paths);
+> otherwise `pip install` fails with "No such file or directory".
+
 ### Installation
 
 ```powershell
