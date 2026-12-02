@@ -156,21 +156,45 @@ documents do not cover a question it says so instead of guessing.
 
 ## Screenshots
 
-*Screenshots are being added. Each image goes in [docs/screenshots](docs/screenshots)
-under the file name shown below The app has light and dark themes; each shot can use
-whichever suits the page best.*
+<p align="center">
+  <img src="docs/screenshots/landing.png" alt="Landing page: headline and a live, cited diagnosis card" width="100%" />
+  <br/><sub><b>Landing page</b> · dark theme</sub>
+</p>
 
-| Page | File |
-| ---- | ---- |
-| Landing page (top of the page) | `landing.png` |
-| Dashboard | `dashboard.png` |
-| Knowledge base and document processing | `knowledge-base.png` |
-| New troubleshooting form | `new-troubleshooting.png` |
-| Report with citations and confidence | `report.png` |
-| Source preview from a citation | `source-preview.png` |
-| Follow-up chat (AI Assistant) | `assistant-chat.png` |
-| History with filters | `history.png` |
-| Downloaded PDF report | `report-pdf.png` |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/dashboard.png" alt="Dashboard with greeting, quick actions and activity cards" />
+      <p align="center"><sub><b>Dashboard</b> · greeting, quick actions and activity at a glance</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/documents.png" alt="Document management with five indexed manuals" />
+      <p align="center"><sub><b>Document management</b> · uploaded manuals, indexed into searchable chunks</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/screenshots/new-troubleshooting.png" alt="New troubleshooting form with machine categories" />
+      <p align="center"><sub><b>New troubleshooting</b> · machine, error code and problem description</sub></p>
+    </td>
+    <td valign="top">
+      <img src="docs/screenshots/history.png" alt="Troubleshooting history with search and filters, light theme" />
+      <p align="center"><sub><b>History</b> · search and filter every session (light theme)</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/screenshots/assistant.png" alt="AI Assistant page, light theme" />
+      <p align="center"><sub><b>AI Assistant</b> · follow-up questions per session (light theme)</sub></p>
+    </td>
+    <td valign="top">
+      <img src="docs/screenshots/machines.png" alt="Machines page, light theme" />
+      <p align="center"><sub><b>Machines</b> · the equipment you maintain (light theme)</sub></p>
+    </td>
+  </tr>
+</table>
+
+<p align="right"><a href="#yantramitra">Back to top ↑</a></p>
 
 ## Architecture
 
