@@ -162,6 +162,7 @@ whichever suits the page best.*
 
 | Page | File |
 | ---- | ---- |
+| Landing page (top of the page) | `landing.png` |
 | Dashboard | `dashboard.png` |
 | Knowledge base and document processing | `knowledge-base.png` |
 | New troubleshooting form | `new-troubleshooting.png` |

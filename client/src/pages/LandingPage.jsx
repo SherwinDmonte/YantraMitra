@@ -12,7 +12,6 @@ import {
   MessageSquareText,
   ScanSearch,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -224,16 +223,9 @@ export default function LandingPage() {
 
             <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
               <m.div initial="hidden" animate="show" variants={stagger(0.05, 0.1)}>
-                <m.p
-                  variants={fadeUp}
-                  className="inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-brand-500/10 px-3 py-1 text-xs font-semibold tracking-wide text-brand-300 uppercase"
-                >
-                  <Sparkles className="size-3.5" aria-hidden="true" />
-                  AI-powered industrial troubleshooting
-                </m.p>
                 <m.h1
                   variants={fadeUp}
-                  className="mt-5 text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl lg:text-6xl"
+                  className="text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl lg:text-6xl"
                 >
                   Diagnose machine faults with <span className="text-gradient">evidence</span>, not
                   guesswork.

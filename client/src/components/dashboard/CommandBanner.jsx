@@ -1,10 +1,7 @@
 import { m } from 'framer-motion';
 import { BookOpen, MessageSquareText, Upload, Wrench } from 'lucide-react';
 
-import { useApi } from '../../hooks/useApi';
-import { cn } from '../../lib/cn';
 import { PATHS } from '../../routes/paths';
-import { systemService } from '../../services/system.service';
 import { LogoMark } from '../layout/Logo';
 import { Button } from '../ui';
 
@@ -16,54 +13,8 @@ function greeting(date = new Date()) {
   return 'Good evening';
 }
 
-function StatusLight({ label, state }) {
-  const tone = {
-    ok: 'bg-success-500',
-    warn: 'bg-warning-500',
-    down: 'bg-danger-500',
-    unknown: 'bg-ink-500',
-  }[state];
-  const text = { ok: 'ready', warn: 'not configured', down: 'offline', unknown: 'checking…' }[
-    state
-  ];
-  return (
-    <li className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-ink-100">
-      <span className="relative flex size-2">
-        {state === 'ok' && (
-          <span
-            className="absolute inline-flex size-full animate-ping rounded-full bg-success-500 opacity-60"
-            aria-hidden="true"
-          />
-        )}
-        <span className={cn('relative inline-flex size-2 rounded-full', tone)} />
-      </span>
-      {label}: {text}
-    </li>
-  );
-}
-
-/** Dark "command centre" header of the dashboard: greeting, service status and quick actions. */
+/** Dark "command centre" header of the dashboard: greeting and quick actions. */
 export function CommandBanner({ firstName }) {
-  const { data, error, loading } = useApi((signal) => systemService.aiStatus({ signal }), []);
-
-  const state = (ok, configured = true) => {
-    if (loading && !data) return 'unknown';
-    if (error || !data) return 'down';
-    if (!configured) return 'warn';
-    return ok ? 'ok' : 'down';
-  };
-  const lights = [
-    { label: 'AI service', state: state(data?.aiService?.reachable) },
-    {
-      label: 'Gemini',
-      state: state(
-        data?.gemini?.reachable && data?.gemini?.primary?.available,
-        data?.gemini?.configured,
-      ),
-    },
-    { label: 'Web search', state: state(true, data?.tavily?.configured) },
-  ];
-
   const today = new Intl.DateTimeFormat(undefined, {
     weekday: 'long',
     day: 'numeric',
@@ -98,11 +49,6 @@ export function CommandBanner({ firstName }) {
               {greeting()}, <span className="text-gradient">{firstName}</span>
             </h1>
             <p className="mt-1 text-sm text-ink-200">Your troubleshooting activity at a glance.</p>
-            <ul className="mt-4 flex flex-wrap gap-2" aria-label="Service status">
-              {lights.map((l) => (
-                <StatusLight key={l.label} {...l} />
-              ))}
-            </ul>
           </div>
         </div>
 

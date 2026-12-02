@@ -5,6 +5,7 @@ below; they are then linked into the README.
 
 | File | What to show |
 | ---- | ------------ |
+| `landing.png` | The landing page hero: headline, buttons and the live diagnosis card |
 | `dashboard.png` | Dashboard with a few machines and sessions (charts filled) |
 | `knowledge-base.png` | Knowledge Base with indexed documents, ideally one still processing |
 | `new-troubleshooting.png` | New Troubleshooting form filled in: machine, error code, description, web search option |
