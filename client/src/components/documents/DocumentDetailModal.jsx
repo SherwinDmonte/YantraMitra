@@ -15,7 +15,7 @@ function Row({ label, children }) {
     <div className="grid grid-cols-3 gap-3 py-2 text-sm">
       <dt className="text-steel-500">{label}</dt>
       <dd className="col-span-2 break-words text-steel-900">
-        {children ?? <span className="text-steel-400">—</span>}
+        {children ?? <span className="text-steel-500">—</span>}
       </dd>
     </div>
   );
@@ -98,7 +98,7 @@ export function DocumentDetailModal({ documentId, onClose, onReindex, onDelete, 
               {doc.machine ? (
                 <Link
                   to={PATHS.machineDetails(doc.machine.id)}
-                  className="font-medium text-brand-600 hover:text-brand-700"
+                  className="font-medium text-brand-700 hover:text-brand-800"
                   onClick={onClose}
                 >
                   {machineTitle(doc.machine)}

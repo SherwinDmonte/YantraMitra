@@ -42,8 +42,8 @@ export function AnalysisProgress({ session }) {
                   className={cn(
                     'flex size-6 shrink-0 items-center justify-center rounded-full text-xs',
                     done && 'bg-success-500 text-white',
-                    active && 'bg-brand-600 text-white',
-                    !done && !active && 'bg-steel-100 text-steel-400',
+                    active && 'bg-brand-700 text-white',
+                    !done && !active && 'bg-steel-100 text-steel-500',
                   )}
                 >
                   {done ? (
@@ -61,7 +61,7 @@ export function AnalysisProgress({ session }) {
                       ? 'font-medium text-steel-900'
                       : done
                         ? 'text-steel-600'
-                        : 'text-steel-400',
+                        : 'text-steel-500',
                   )}
                 >
                   {stage.label}

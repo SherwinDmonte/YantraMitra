@@ -20,7 +20,7 @@
   --color-steel-200: #d5dae2;
   --color-steel-300: #b0b9c7;
   --color-steel-400: #8593a7;
-  --color-steel-500: #66758c;
+  --color-steel-500: #5b687e; /* darkened from #66758c for WCAG AA text contrast (Phase 12) */
   --color-steel-600: #515e73;
   --color-steel-700: #424c5e;
   --color-steel-800: #2b323e;

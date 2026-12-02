@@ -140,13 +140,13 @@ export function UploadPanel({ onUploaded, existingDocuments = [] }) {
                 errors.file && 'border-danger-500',
               )}
             >
-              <FileUp className="size-8 text-steel-400" aria-hidden="true" />
+              <FileUp className="size-8 text-steel-500" aria-hidden="true" />
               <p className="mt-2 text-sm text-steel-700">
                 Drag a PDF here, or{' '}
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  className="font-semibold text-brand-600 hover:text-brand-700"
+                  className="font-semibold text-brand-700 hover:text-brand-800"
                 >
                   browse
                 </button>
@@ -174,7 +174,7 @@ export function UploadPanel({ onUploaded, existingDocuments = [] }) {
                 <button
                   type="button"
                   onClick={reset}
-                  className="rounded-md p-1 text-steel-400 hover:bg-steel-200 hover:text-steel-700"
+                  className="rounded-md p-1 text-steel-500 hover:bg-steel-200 hover:text-steel-700"
                   aria-label="Remove file"
                 >
                   <X className="size-4" />

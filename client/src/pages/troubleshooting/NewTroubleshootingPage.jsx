@@ -177,7 +177,11 @@ export default function NewTroubleshootingPage() {
         description="Describe the problem. YantraMitra searches your manuals (and, if enabled, official documentation online) and writes a cited, evidence-based report."
       />
 
-      <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+      >
         <div className="space-y-6">
           {formError && <Alert>{formError}</Alert>}
 
@@ -213,7 +217,10 @@ export default function NewTroubleshootingPage() {
                   />
                   <p className="text-xs text-steel-500">
                     Not listed?{' '}
-                    <Link to={PATHS.machines} className="text-brand-700 hover:underline">
+                    <Link
+                      to={PATHS.machines}
+                      className="text-brand-700 underline hover:text-brand-800"
+                    >
                       Add it to your machines
                     </Link>{' '}
                     or switch to &ldquo;Enter details&rdquo;.

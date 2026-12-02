@@ -1,25 +1,31 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from './components/layout/AppLayout';
-import ProfilePage from './pages/account/ProfilePage';
-import SettingsPage from './pages/account/SettingsPage';
-import AssistantPage from './pages/assistant/AssistantPage';
-import ChatPage from './pages/assistant/ChatPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
-import DocumentsPage from './pages/documents/DocumentsPage';
-import HistoryPage from './pages/history/HistoryPage';
-import KnowledgeBasePage from './pages/documents/KnowledgeBasePage';
 import LandingPage from './pages/LandingPage';
-import MachineDetailPage from './pages/machines/MachineDetailPage';
-import MachinesPage from './pages/machines/MachinesPage';
 import NotFoundPage from './pages/NotFoundPage';
-import NewTroubleshootingPage from './pages/troubleshooting/NewTroubleshootingPage';
-import ReportDetailsPage from './pages/reports/ReportDetailsPage';
-import TroubleshootingResultPage from './pages/troubleshooting/TroubleshootingResultPage';
 import { ProtectedRoute, PublicOnlyRoute } from './routes/guards';
 import { PATHS } from './routes/paths';
+
+// Signed-in pages are split into their own chunks and loaded on first visit (12.1.5);
+// the public pages stay in the main bundle so the first screen appears at once.
+const ProfilePage = lazy(() => import('./pages/account/ProfilePage'));
+const SettingsPage = lazy(() => import('./pages/account/SettingsPage'));
+const AssistantPage = lazy(() => import('./pages/assistant/AssistantPage'));
+const ChatPage = lazy(() => import('./pages/assistant/ChatPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const DocumentsPage = lazy(() => import('./pages/documents/DocumentsPage'));
+const HistoryPage = lazy(() => import('./pages/history/HistoryPage'));
+const KnowledgeBasePage = lazy(() => import('./pages/documents/KnowledgeBasePage'));
+const MachineDetailPage = lazy(() => import('./pages/machines/MachineDetailPage'));
+const MachinesPage = lazy(() => import('./pages/machines/MachinesPage'));
+const NewTroubleshootingPage = lazy(() => import('./pages/troubleshooting/NewTroubleshootingPage'));
+const ReportDetailsPage = lazy(() => import('./pages/reports/ReportDetailsPage'));
+const TroubleshootingResultPage = lazy(
+  () => import('./pages/troubleshooting/TroubleshootingResultPage'),
+);
 
 export default function App() {
   return (

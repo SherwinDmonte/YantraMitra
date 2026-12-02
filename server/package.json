@@ -7,8 +7,9 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "lint": "eslint .",
-    "format": "prettier --write \"src/**/*.js\" \"scripts/**/*.js\"",
-    "format:check": "prettier --check \"src/**/*.js\" \"scripts/**/*.js\"",
+    "test": "node --test --test-concurrency=2 \"tests/**/*.test.js\"",
+    "format": "prettier --write \"src/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\"",
+    "format:check": "prettier --check \"src/**/*.js\" \"scripts/**/*.js\" \"tests/**/*.js\"",
     "verify:auth": "node scripts/verify-auth.js",
     "verify:machines": "node scripts/verify-machines.js",
     "verify:ai": "node scripts/verify-ai.js",
@@ -40,7 +41,9 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "globals": "^17.14.0",
-    "prettier": "^3.10.1"
+    "mongodb-memory-server": "^11.4.0",
+    "prettier": "^3.10.1",
+    "supertest": "^7.3.2"
   },
   "type": "module",
   "private": true,

@@ -77,7 +77,7 @@ export function DocumentPicker({ selected, onChange, uploadMeta, onBusyChange })
     <div>
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-steel-700">
-          Limit to specific documents <span className="font-normal text-steel-400">(optional)</span>
+          Limit to specific documents <span className="font-normal text-steel-500">(optional)</span>
         </p>
         <input
           ref={fileRef}
@@ -133,7 +133,7 @@ export function DocumentPicker({ selected, onChange, uploadMeta, onBusyChange })
                     onChange={() => toggle(doc.id)}
                     className="size-4 rounded border-steel-300 text-brand-600 focus:ring-brand-500"
                   />
-                  <FileText className="size-4 shrink-0 text-steel-400" aria-hidden="true" />
+                  <FileText className="size-4 shrink-0 text-steel-500" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate text-steel-800">{doc.title}</span>
                   {(doc.manufacturer || doc.model) && (
                     <Badge tone="neutral">

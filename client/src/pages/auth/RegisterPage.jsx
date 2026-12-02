@@ -80,7 +80,7 @@ export default function RegisterPage() {
     <button
       type="button"
       onClick={() => setShowPassword((v) => !v)}
-      className="rounded-md p-2 text-steel-400 hover:text-steel-700"
+      className="rounded-md p-2 text-steel-500 hover:text-steel-700"
       aria-label={showPassword ? 'Hide password' : 'Show password'}
     >
       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -94,7 +94,7 @@ export default function RegisterPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to={PATHS.login} className="font-semibold text-brand-600 hover:text-brand-700">
+          <Link to={PATHS.login} className="font-semibold text-brand-700 hover:text-brand-800">
             Sign in
           </Link>
         </>

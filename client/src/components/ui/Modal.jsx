@@ -5,10 +5,14 @@ import { createPortal } from 'react-dom';
 import { cn } from '../../lib/cn';
 
 const SIZES = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' };
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Accessible modal dialog: closes on Escape / backdrop click,
- * locks page scroll, and moves focus into the dialog.
+ * Accessible modal dialog: closes on Escape / backdrop click, locks page scroll, moves
+ * focus into the dialog, keeps Tab / Shift+Tab inside it (focus trap) and returns focus to
+ * the element that opened it.
  */
 export function Modal({ open, onClose, title, description, size = 'md', footer, children }) {
   const titleId = useId();
@@ -22,7 +26,31 @@ export function Modal({ open, onClose, title, description, size = 'md', footer, 
   useEffect(() => {
     if (!open) return undefined;
     const previouslyFocused = document.activeElement;
-    const onKey = (e) => e.key === 'Escape' && onCloseRef.current?.();
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        onCloseRef.current?.();
+        return;
+      }
+      const panel = panelRef.current;
+      if (e.key !== 'Tab' || !panel) return;
+      const items = [...panel.querySelectorAll(FOCUSABLE)];
+      if (!items.length) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const outside = !panel.contains(active) || active === panel;
+      if (e.shiftKey && (active === first || outside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || outside)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     panelRef.current?.focus();
@@ -63,7 +91,7 @@ export function Modal({ open, onClose, title, description, size = 'md', footer, 
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-steel-400 hover:bg-steel-100 hover:text-steel-700"
+            className="rounded-md p-1 text-steel-500 hover:bg-steel-100 hover:text-steel-700"
             aria-label="Close dialog"
           >
             <X className="size-5" />

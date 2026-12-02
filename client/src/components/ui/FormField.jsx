@@ -69,7 +69,7 @@ export function Input({
       <div className="relative">
         {LeftIcon && (
           <LeftIcon
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel-400"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel-500"
             aria-hidden="true"
           />
         )}
@@ -134,7 +134,7 @@ export function Select({
           ))}
         </select>
         <ChevronDown
-          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-steel-400"
+          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-steel-500"
           aria-hidden="true"
         />
       </div>

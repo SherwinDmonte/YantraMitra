@@ -31,7 +31,7 @@ function NavItem({ item, collapsed, onNavigate }) {
           <Icon
             className={cn(
               'size-5 shrink-0',
-              isActive ? 'text-brand-400' : 'text-steel-400 group-hover:text-steel-200',
+              isActive ? 'text-brand-400' : 'text-steel-500 group-hover:text-steel-200',
             )}
             aria-hidden="true"
           />
@@ -65,7 +65,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             <button
               type="button"
               onClick={onCloseMobile}
-              className="rounded-md p-1.5 text-steel-400 hover:bg-steel-800 hover:text-white"
+              className="rounded-md p-1.5 text-steel-500 hover:bg-steel-800 hover:text-white"
               aria-label="Close navigation"
             >
               <X className="size-5" />
@@ -79,7 +79,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             onClick={onNavigate}
             title={isCollapsed ? 'Start troubleshooting' : undefined}
             className={cn(
-              'flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600',
+              'flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 text-sm font-semibold text-steel-950 shadow-sm transition-colors hover:bg-brand-400',
             )}
           >
             <Plus className="size-4" aria-hidden="true" />
@@ -118,7 +118,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
               type="button"
               onClick={onToggleCollapse}
               className={cn(
-                'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-steel-400 transition-colors hover:bg-steel-800/60 hover:text-white',
+                'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-steel-500 transition-colors hover:bg-steel-800/60 hover:text-white',
                 isCollapsed && 'justify-center px-0',
               )}
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}

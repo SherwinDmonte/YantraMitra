@@ -14,7 +14,7 @@ function Avatar({ role }) {
     <span
       className={cn(
         'grid size-8 shrink-0 place-items-center rounded-full',
-        role === 'user' ? 'bg-steel-200 text-steel-700' : 'bg-brand-500 text-white',
+        role === 'user' ? 'bg-steel-200 text-steel-700' : 'bg-brand-500 text-steel-950',
       )}
       aria-hidden="true"
     >
@@ -55,11 +55,17 @@ function SourceStrip({ citations, onSelect }) {
                 type="button"
                 onClick={() => onSelect(c.sourceId)}
                 className="flex max-w-full items-center sm:max-w-[18rem] gap-2 rounded-md border border-steel-200 bg-white px-2 py-1 text-left text-xs hover:border-brand-300 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
-                aria-label={`Preview source ${c.sourceId}: ${c.title}`}
               >
-                <span className="font-semibold text-brand-800">{c.sourceId}</span>
-                <span className="truncate text-steel-700">{c.title}</span>
-                {pagesText(c) && <span className="shrink-0 text-steel-400">{pagesText(c)}</span>}
+                {/* The accessible name is the visible text plus a hidden verb, with real
+                    spaces between the parts (WCAG 2.5.3 label in name). */}
+                <span className="sr-only">Preview source</span>{' '}
+                <span className="font-semibold text-brand-800">{c.sourceId}</span>{' '}
+                <span className="truncate text-steel-700">{c.title}</span>{' '}
+                {pagesText(c) && (
+                  <>
+                    <span className="shrink-0 text-steel-500">{pagesText(c)}</span>{' '}
+                  </>
+                )}
                 <Badge tone={kind.tone} className="shrink-0">
                   {kind.label}
                 </Badge>
@@ -76,7 +82,7 @@ export function ChatMessageItem({ message, onPreview, feedback }) {
   if (message.role === 'user') {
     return (
       <li className="flex justify-end gap-3" data-role="user">
-        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-600 px-4 py-2.5 text-sm whitespace-pre-wrap text-white shadow-sm sm:max-w-[75%]">
+        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-700 px-4 py-2.5 text-sm whitespace-pre-wrap text-white shadow-sm sm:max-w-[75%]">
           {message.content}
         </div>
         <Avatar role="user" />
@@ -109,7 +115,7 @@ export function ChatMessageItem({ message, onPreview, feedback }) {
         <SourceStrip citations={citations} onSelect={select} />
         {message.createdAt && (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] text-steel-400">{timeAgo(message.createdAt)}</p>
+            <p className="text-[11px] text-steel-500">{timeAgo(message.createdAt)}</p>
             {message.id && (
               <FeedbackWidget
                 compact
@@ -150,7 +156,7 @@ export function TypingIndicator({ startedAt }) {
           <span className="text-sm text-steel-600">
             {seconds < 6 ? 'Searching your documentation…' : 'Writing a cited answer…'}
           </span>
-          <span className="text-xs text-steel-400 tabular-nums">{seconds}s</span>
+          <span className="text-xs text-steel-500 tabular-nums">{seconds}s</span>
         </div>
       </div>
     </li>

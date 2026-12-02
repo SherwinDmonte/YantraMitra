@@ -63,7 +63,7 @@ export function UserMenu() {
             </span>
           )}
         </span>
-        <ChevronDown className="hidden size-4 text-steel-400 sm:block" aria-hidden="true" />
+        <ChevronDown className="hidden size-4 text-steel-500 sm:block" aria-hidden="true" />
       </button>
 
       {open && (
@@ -81,7 +81,7 @@ export function UserMenu() {
             className={itemClass}
             onClick={() => setOpen(false)}
           >
-            <User className="size-4 text-steel-400" /> Profile
+            <User className="size-4 text-steel-500" /> Profile
           </Link>
           <Link
             role="menuitem"
@@ -89,7 +89,7 @@ export function UserMenu() {
             className={itemClass}
             onClick={() => setOpen(false)}
           >
-            <Settings className="size-4 text-steel-400" /> Settings
+            <Settings className="size-4 text-steel-500" /> Settings
           </Link>
           <div className="my-1 border-t border-steel-100" />
           <button

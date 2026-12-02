@@ -40,14 +40,15 @@ import { machineService } from '../../services/machine.service';
 
 function Spec({ icon: Icon, label, children }) {
   return (
-    <div className="flex gap-3 py-2.5">
-      <Icon className="mt-0.5 size-4 shrink-0 text-steel-400" aria-hidden="true" />
-      <div className="min-w-0">
-        <dt className="text-xs font-medium tracking-wide text-steel-500 uppercase">{label}</dt>
-        <dd className="mt-0.5 text-sm break-words text-steel-900">
-          {children || <span className="text-steel-400">Not specified</span>}
-        </dd>
-      </div>
+    // A <dl> group may only contain <dt>/<dd>, so the icon lives inside the <dt>.
+    <div className="py-2.5">
+      <dt className="flex items-center gap-3 text-xs font-medium tracking-wide text-steel-500 uppercase">
+        <Icon className="size-4 shrink-0 text-steel-500" aria-hidden="true" />
+        {label}
+      </dt>
+      <dd className="mt-0.5 ml-7 min-w-0 text-sm break-words text-steel-900">
+        {children || <span className="text-steel-500">Not specified</span>}
+      </dd>
     </div>
   );
 }
@@ -164,7 +165,7 @@ export default function MachineDetailPage() {
                 {machine.notes && <span className="whitespace-pre-line">{machine.notes}</span>}
               </Spec>
             </dl>
-            <p className="pt-2 pb-1 text-xs text-steel-400">
+            <p className="pt-2 pb-1 text-xs text-steel-500">
               Added {formatDate(machine.createdAt)}
             </p>
           </CardBody>

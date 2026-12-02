@@ -11,6 +11,7 @@
     "dev": "powershell -ExecutionPolicy Bypass -File scripts/start-dev.ps1",
     "dev:client": "npm --prefix client run dev",
     "dev:server": "npm --prefix server run dev",
-    "lint": "npm --prefix client run lint && npm --prefix server run lint"
+    "lint": "npm --prefix client run lint && npm --prefix server run lint",
+    "check:secrets": "node scripts/check-secrets.mjs"
   }
 }

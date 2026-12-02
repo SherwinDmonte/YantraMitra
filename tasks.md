@@ -34,10 +34,10 @@
 | Item | Value |
 | ---- | ----- |
 | **Plan status** | ✅ Approved by owner (2026-11-28) |
-| **Current phase** | Phase 11 approved and merged into `main` (2026-12-01); Phase 12 on hold until the owner starts it |
-| **Last completed task** | 11.4.3: Phase 11 approved and merged into `main` |
-| **Next task** | Phase 12 task 12.1.1, when the owner starts Phase 12 |
-| **Last updated** | 2026-12-01 |
+| **Current phase** | Phase 12 approved and merged into `main` (2026-12-02); Phase 13 on hold until the owner starts it |
+| **Last completed task** | 12.5.2: Phase 12 approved and merged into `main` |
+| **Next task** | Phase 13 task 13.1.1, when the owner starts Phase 13 |
+| **Last updated** | 2026-12-02 |
 
 ### Phase Overview
 
@@ -54,7 +54,7 @@
 | 9 | AI Troubleshooting Engine (Gemini) & Report Generation | ✅ Completed & approved (merged into `main`) |
 | 10 | Conversational Troubleshooting (Chat) & History | ✅ Completed & approved (merged into `main`) |
 | 11 | Reports, PDF Export, Feedback, Profile & Settings | ✅ Completed & approved (merged into `main`) |
-| 12 | UI/UX Polish, Testing & Quality Assurance | ⬜ Pending |
+| 12 | UI/UX Polish, Testing & Quality Assurance | ✅ Completed & approved (merged into `main`) |
 | 13 | Documentation & GitHub Showcase | ⬜ Pending |
 
 ---
@@ -552,30 +552,30 @@ Everything the project owner must do personally. Each item is also flagged insid
 **Goal:** A consistent, robust, well-tested application.
 
 #### 12.1 UI/UX Polish
-- ⬜ **12.1.1** Consistency pass: spacing, typography, colours, icons across all pages
-- ⬜ **12.1.2** Every page has loading, empty, and error states
-- ⬜ **12.1.3** Responsive and accessibility pass (keyboard navigation, contrast, labels)
-- ⬜ **12.1.4** Toast coverage for all user actions
-- ⬜ **12.1.5** Route-level code splitting (`React.lazy`) to bring the JS bundle under Vite's 500 kB warning (Recharts added in Phase 4)
+- ✅ **12.1.1** Consistency pass: spacing, typography, colours, icons across all pages: *one secondary-text colour (`steel-500`, 42 places that used the too-light `steel-400`), one link/accent text colour (`brand-700`), the same primary-button style everywhere (incl. the sidebar's "New troubleshooting"); screenshots of every page reviewed at desktop and mobile widths*
+- ✅ **12.1.2** Every page has loading, empty, and error states: *checked page by page; signed-in pages also show a loader while their code chunk loads (12.1.5)*
+- ✅ **12.1.3** Responsive and accessibility pass (keyboard navigation, contrast, labels): *axe-core on every page: 210 contrast failures → 0 (the logo wordmark is exempt under WCAG); dialogs trap focus and return it on close; the skip link now moves focus (it only scrolled); valid `<dl>` on machine details; source chips' accessible name contains their visible text; keyboard-only walkthrough 13/13; fixed a 30 px horizontal overflow on New Troubleshooting on mobile when a saved machine is selected. Colour changes: D41*
+- ✅ **12.1.4** Toast coverage for all user actions: *toasts on sign-in/registration, machine, document, profile, settings, feedback, retry and PDF download actions (34 calls in 14 files); a chat answer appears in the thread itself and a failed question offers Retry inline (by design)*
+- ✅ **12.1.5** Route-level code splitting (`React.lazy`) to bring the JS bundle under Vite's 500 kB warning (Recharts added in Phase 4): *signed-in pages load on demand; main bundle 943 kB → 401 kB, no Vite warning*
 
 #### 12.2 Automated Testing
-- ⬜ **12.2.1** Backend: Jest + Supertest for auth, machines, documents, troubleshooting (with a test database or `mongodb-memory-server`)
-- ⬜ **12.2.2** AI service: pytest for chunking, tokenisation, BM25 index sync, RRF, citation validation, schemas (external APIs mocked; ChromaDB tests use a temporary persist directory)
-- ⬜ **12.2.3** Frontend: key component tests with Vitest + React Testing Library
+- ✅ **12.2.1** Backend: Jest + Supertest for auth, machines, documents, troubleshooting (with a test database or `mongodb-memory-server`): *Node's built-in test runner instead of Jest (D40) + Supertest + `mongodb-memory-server` and a fake AI service; 52 tests (`npm test` in `server/`) incl. chat, reports/PDF and security; refuses to run against a non-local database. Found and fixed: tokens issued up to ~2 s before a password change stayed valid*
+- ✅ **12.2.2** AI service: pytest for chunking, tokenisation, BM25 index sync, RRF, citation validation, schemas (external APIs mocked; ChromaDB tests use a temporary persist directory): *the 208 existing tests already cover every listed area; nothing to add*
+- ✅ **12.2.3** Frontend: key component tests with Vitest + React Testing Library: *25 tests (report view, citations, chat thread, feedback, forms, `useApi`, modal focus trap); `npm test` in `client/`*
 
 #### 12.3 Security & Robustness Review
-- ⬜ **12.3.1** Input validation and sanitisation audit; file-upload hardening
-- ⬜ **12.3.2** Ownership/authorisation audit on every endpoint
-- ⬜ **12.3.3** Secret-leak check (no keys in code or git history)
-- ⬜ **12.3.4** `npm audit` / `pip-audit` dependency review
-- ⬜ **12.3.5** Fix the critical `cross-spawn` advisory (server dev dependency via `eslint`): find a compatible patched version, update without forcing incompatible versions, then run the complete regression suite (owner decision 2026-12-01)
+- ✅ **12.3.1** Input validation and sanitisation audit; file-upload hardening: *covered by `security.test.js`: NoSQL-operator injection, malformed and oversized JSON, wrong file types and fake PDFs rejected by content, random storage names*
+- ✅ **12.3.2** Ownership/authorisation audit on every endpoint: *401 on all 31 protected endpoints; forged, expired, `alg: none` and deleted-user tokens rejected; other users' machines, documents, sessions and reports return 404 (not 403); the internal key is required on AI-service callbacks*
+- ✅ **12.3.3** Secret-leak check (no keys in code or git history): *`npm run check:secrets` scans every commit on every branch (values masked); PASS, 71 commits*
+- ✅ **12.3.4** `npm audit` / `pip-audit` dependency review: *npm: 0 vulnerabilities in server and client; pip-audit: 4 `chromadb` advisories remain (no fixed release; they concern the HTTP server and its auth, which we do not run; accepted risk, section 6); `setuptools` raised to ≥ 84.1.0*
+- ✅ **12.3.5** Fix the critical `cross-spawn` advisory (server dev dependency via `eslint`): find a compatible patched version, update without forcing incompatible versions, then run the complete regression suite (owner decision 2026-12-01): *7.0.6 → 7.1.2 (same major, within `eslint`'s declared range, lockfile update only, no `overrides`/`--force`) in server and client; full regression passed*
 
 #### 12.4 RAG Evaluation
-- ⬜ **12.4.1** Final retrieval and answer-quality evaluation on the test set; record results for the README
+- ✅ **12.4.1** Final retrieval and answer-quality evaluation on the test set; record results for the README: *retrieval unchanged since Phase 7 (hybrid + rerank Hit@1 86%, Hit@3 100%, MRR 0.92); new `scripts/evaluate_answers.py`: 22/22 answers cite sources, 22/22 cite the expected manual page, 0 invented citations, 4/4 off-topic questions declined, median 5.1 s (`gemini-3.5-flash-lite`). Tables in the README*
 
 #### 12.5 Verification
-- ⬜ **12.5.1** Full end-to-end walkthrough of every feature
-- ⬜ **12.5.2** Commit, push, update `tasks.md`, post the Phase 12 completion report
+- ✅ **12.5.1** Full end-to-end walkthrough of every feature: *browser walkthroughs 232/232 (Phases 3, 4, 6, 9, 10, 11: 28 + 35 + 25 + 44 + 51 + 49); verify suites: auth 23, machines 41, ai 13, documents 34, report-limit 13, reports 56, troubleshooting 37, chat 31; pytest 208; server 52; client 25; lint, format, build, `check:secrets`, `check:pdf-font` pass*
+- ✅ **12.5.2** Commit, push, update `tasks.md`, post the Phase 12 completion report
 
 ---
 
@@ -623,7 +623,7 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D3 | Keyword retrieval | **`rank_bm25` (BM25Okapi) in Python**, kept separate from ChromaDB. The index is built in memory from the chunks stored in ChromaDB, filtered by metadata before scoring, and refreshed on ingest/delete/re-index. | ✅ Owner-requested (2026-11-28) |
 | D4 | Node ↔ Python security | Shared `X-Internal-API-Key` header; FastAPI bound to `127.0.0.1` only | ✅ Approved (2026-11-28) |
 | D5 | PDF report generation | `pdfkit` in Node (free, lightweight); alternative: `ReportLab` in Python | ✅ Approved (2026-11-28) |
-| D6 | Additional free libraries | Multer, Helmet, Morgan, express-rate-limit, express-validator/Zod, a toast library (e.g. `react-hot-toast`), a chart library (e.g. `recharts`), Jest/Supertest, Vitest, pytest, Ruff. All are free and open source. | ✅ Approved (2026-11-28) |
+| D6 | Additional free libraries | Multer, Helmet, Morgan, express-rate-limit, express-validator/Zod, a toast library (e.g. `react-hot-toast`), a chart library (e.g. `recharts`), Jest/Supertest (Jest replaced by `node:test`, D40), Vitest, pytest, Ruff. All are free and open source. | ✅ Approved (2026-11-28) |
 | D7 | Additional endpoints beyond the original API list | `GET /api/dashboard/stats`, `GET /api/documents/:id`, `PUT /api/auth/me`, `PUT /api/auth/password` | ✅ Approved (2026-11-28) |
 | D8 | Gemini model | `gemini-2.5-flash` (responded reliably in testing; newer `gemini-3.x-flash` returned 503 "high demand"), configurable via `GEMINI_MODEL`, with `GEMINI_FALLBACK_MODELS` = `gemini-2.5-flash-lite`, `gemini-3.5-flash-lite` | ✅ Approved (2026-11-28); model chosen in Phase 5 |
 | D9 | Ingestion execution | FastAPI `BackgroundTasks` (no extra queue infrastructure such as Redis/Celery for local use) | ✅ Approved (2026-11-28) |
@@ -657,6 +657,8 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | D37 | Data management | Settings can delete all documents (files, records and search-index entries) or the whole troubleshooting history (sessions, reports, chats, feedback); both need the user to type DELETE and are refused while something is still processing. Machines and the account are kept; account deletion and a dark theme are not implemented | ✅ Approved (2026-12-01) |
 | D38 | Applying preferences | "Web search by default" sets the New Troubleshooting checkbox (follow-up questions keep web search off by default, D32); preferred categories are listed first in category pickers, and a single preferred category is pre-selected | ✅ Approved (2026-12-01) |
 | D39 | Report web-search budget | **Owner decision 2026-12-01:** `REPORT_WEB_BUDGET_SECONDS` 90 → 150, overall deadline stays 270 s. Web search must also end by deadline − `REPORT_GENERATION_RESERVE_SECONDS` (90 s, validated to fit one full Gemini call) − 5 s grace, so generation and validation always keep their time. Discovery verifies each page as soon as it downloads and hands it over at once; when the budget runs out, documents already verified are used (`webPartialDocuments` in the report metadata) and only unfinished downloads are left out. Each download's timeout is cut to the time left, and a late fetch makes no request (not cached, retried next time). Chat uses the same mechanism (40 s budget, 45 s reserve) | ✅ Approved (2026-12-01) |
+| D40 | Backend test runner (changes D6) | **Node's built-in test runner (`node:test`)** with Supertest and `mongodb-memory-server` instead of Jest. Every current Jest 30 release adds moderate `npm audit` advisories through its dependencies, while `node:test` needs no package. Tests run against an in-memory MongoDB and a fake AI service (no API keys, no Gemini calls) and refuse to start against a non-local database | ✅ Owner decision (2026-12-01, chosen when asked during 12.2.1) |
+| D41 | Accessibility colour changes | To meet WCAG 2.1 AA contrast: primary buttons (and the sidebar's "New troubleshooting") use **dark text on the brand orange** (`steel-950` on `brand-500`) instead of white text (contrast 2.7:1 → 6.9:1; AA needs 4.5:1); `steel-500` darkened `#66758c` → `#5b687e` (5.6:1 on white, so it also passes on the light grey panels) and used for all secondary text in place of `steel-400` (3.1:1); orange text and links use `brand-700`; the user's chat bubble and the "analysing" badge use `brand-700` with white text (5.8:1). The look stays the same palette; buttons read as orange with dark labels | ✅ Approved (2026-12-02) |
 
 ---
 
@@ -670,7 +672,9 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | Non-Latin scripts beyond Devanagari in PDFs | The bundled PDF font covers Latin, Greek, Devanagari and technical symbols only; other scripts (e.g. Tamil, Chinese) print as "?" | Add the matching Noto subset to `build_pdf_fonts.py` if needed (D35) |
 | Chat memory limited to recent turns | Details from early in a long conversation are not sent to the model | Pinned report summary + last 6 turns (configurable); the full conversation stays stored and visible |
 | First web lookup can be slow | Seen 2026-12-01: an Atlas Copco GA 30 lookup took 98.8 s and exceeded the old 90 s budget, so all its documents were dropped | Budget raised to 150 s with a guaranteed generation reserve; documents verified before the budget runs out are now kept (D39); pages are cached for 7 days |
-| Critical advisory in a dev-only dependency | `cross-spawn` 7.0.6 (via `eslint`, server) is flagged by `npm audit`; production dependencies have 0 vulnerabilities | Scheduled as task 12.3.5 (compatible patched version, full regression suite) |
+| ~~Critical advisory in a dev-only dependency~~ | Resolved in 12.3.5: `cross-spawn` 7.0.6 → 7.1.2 (server and client); `npm audit` now reports 0 vulnerabilities | Re-run `npm audit` before each release |
+| `chromadb` advisories without a fix (pip-audit) | 4 advisories concern ChromaDB's HTTP server and its authentication/authorisation | Accepted: the app uses the embedded `PersistentClient` only (D12) and never starts that server; FastAPI listens on `127.0.0.1` only. Upgrade when a fixed release appears |
+| Gemini answer model varies with availability | The answer evaluation (12.4.1) ran on the fallback `gemini-3.5-flash-lite`; results can differ on the primary model | Re-run `scripts/evaluate_answers.py` after model changes; citations are validated whichever model answers |
 | Report latency (20–90 s: web search + one Gemini call) | Users wait for results | Background processing with live progress stages; results saved even if the page is closed |
 | Tavily free-tier monthly credit limit | Web search may run out | Query budget per request, result caching, KB-first option |
 | CPU-only inference for BGE + reranker | Slower ingestion and retrieval: the cross-encoder costs ~0.4 s per passage, so full retrieval takes ~4 s | Batch embedding, rerank only the top 10 fused candidates, load models once; ONNX/quantisation as a later option |
@@ -713,3 +717,5 @@ All decisions below were approved with the task plan on 2026-11-28. New decision
 | 2026-12-01 | Phase 11 complete: reports API (list/detail/PDF with pdfkit), Report Details page, feedback on reports and chat answers with a dashboard summary, Profile (details, password) and Settings (defaults applied to the New Troubleshooting form, delete all documents / history). Found and fixed: web source class was not stored on reports since Phase 9 (official web pages showed as third-party); the browser could not read the PDF file name (CORS header). Found and reported: a first web lookup exceeded the 90 s budget. Verified: pytest 204, verify:reports 55, browser 49/49, all earlier verify suites pass |
 | 2026-12-01 | D36–D38 approved; D35 approved with changes and implemented (bundled Noto Sans + Devanagari PDF font with math/symbol glyphs, script-run shaping); D23 / 8.5.3 dropped; D39: web budget 150 s with a 90 s generation reserve and partial web evidence kept; `cross-spawn` scheduled for Phase 12 (12.3.5). Found and fixed while implementing: WOFF2 fonts cannot be embedded by pdfkit (WOFF used), merged font line spacing too tall (metrics set), a section heading left alone at a page end. Verified: pytest 208, verify:reports 56, all verify suites, browser 49/49. Not merged |
 | 2026-12-01 | Phase 11 approved by the owner and merged into `main`. Phase 12 on hold until the owner starts it |
+| 2026-12-02 | Phase 12 complete: `cross-spawn` 7.1.2 (12.3.5); backend tests with `node:test` + Supertest + in-memory MongoDB (52, D40); client tests with Vitest + React Testing Library (25); `check:secrets` history scan; route-level code splitting (943 → 401 kB); WCAG 2.1 AA pass (contrast, focus trap, skip link, semantics; colour changes proposed as D41); answer-quality evaluation script; README Testing, Evaluation and Accessibility sections. Found and fixed: tokens issued ~2 s before a password change stayed valid; dialogs did not keep focus; the skip link did not move focus; 210 contrast failures; a mobile overflow on New Troubleshooting. Cleaned up test residue left by Phase 12 UI audits (50 search-index chunks and 15 upload folders of deleted test accounts). Verified: pytest 208, server 52, client 25, all 8 verify suites, browser walkthroughs 232/232, keyboard 13/13, axe 0 violations, npm audit 0. Not merged |
+| 2026-12-02 | Phase 12 and decision D41 approved by the owner; Phase 12 merged into `main`. Phase 13 on hold until the owner starts it |

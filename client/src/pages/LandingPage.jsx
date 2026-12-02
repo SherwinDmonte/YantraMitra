@@ -83,7 +83,7 @@ function ReportPreview() {
     <div className="relative rounded-card border border-steel-700 bg-steel-900/80 p-5 shadow-2xl backdrop-blur">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs text-steel-400">Troubleshooting report</p>
+          <p className="text-xs text-steel-500">Troubleshooting report</p>
           <p className="mt-0.5 font-semibold text-white">CNC Lathe · Spindle overheating</p>
         </div>
         <CodeTag>ALM 2104</CodeTag>
@@ -122,7 +122,7 @@ function ReportPreview() {
         ))}
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-steel-800 pt-3 text-xs">
-        <span className="flex items-center gap-1.5 text-steel-400">
+        <span className="flex items-center gap-1.5 text-steel-500">
           <FileSearch className="size-3.5" /> 3 sources · 2 official
         </span>
         <span className="font-semibold text-success-500">Confidence: High</span>
@@ -228,7 +228,7 @@ export default function LandingPage() {
       <section className="py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold tracking-wider text-brand-600 uppercase">
+            <p className="text-sm font-semibold tracking-wider text-brand-700 uppercase">
               How it works
             </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-steel-900">
@@ -241,7 +241,7 @@ export default function LandingPage() {
                 key={title}
                 className="relative rounded-card border border-steel-200 bg-white p-6 shadow-card"
               >
-                <span className="absolute top-5 right-5 font-mono text-xs text-steel-400">
+                <span className="absolute top-5 right-5 font-mono text-xs text-steel-500">
                   0{i + 1}
                 </span>
                 <div className="flex size-10 items-center justify-center rounded-lg bg-steel-900 text-brand-400">
@@ -259,7 +259,7 @@ export default function LandingPage() {
       <section className="bg-steel-50 py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold tracking-wider text-brand-600 uppercase">
+            <p className="text-sm font-semibold tracking-wider text-brand-700 uppercase">
               Capabilities
             </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-steel-900">
@@ -293,7 +293,7 @@ export default function LandingPage() {
             <h2 className="mt-4 text-2xl font-semibold sm:text-3xl">
               Bring your manuals. Get answers.
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-steel-400">
+            <p className="mx-auto mt-3 max-w-xl text-steel-500">
               Create an account, upload your equipment documentation and run your first diagnosis.
             </p>
             <Button

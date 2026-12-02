@@ -97,6 +97,54 @@ symbols (≤ ≥ ± ° Ω µ → ✓ ⌀ ₹) print correctly; see `server/asset
 | Express API | http://localhost:5000/api/health |
 | AI service | http://127.0.0.1:8000/health (OpenAPI docs at `/docs`) |
 
+## Testing
+
+| Part | Command | What it covers |
+| ---- | ------- | -------------- |
+| Express API | `npm test` in `server/` | 52 integration tests (Node's built-in test runner + Supertest) against an in-memory MongoDB and a fake AI service: auth, machines, documents, troubleshooting, chat, reports, and security (401 on every protected route, forged/expired tokens, injection, upload validation, security headers) |
+| Frontend | `npm test` in `client/` | 25 component and hook tests (Vitest + React Testing Library) |
+| AI service | `.venv\Scripts\python -m pytest` in `ai-service/` | 208 tests: text processing and ingestion, hybrid retrieval, report and chat generation with citation validation, web search filtering, API contracts |
+| End to end | `npm run verify:<suite>` in `server/` | Real Express ↔ FastAPI ↔ Gemini runs (`auth`, `machines`, `ai`, `documents`, `troubleshooting`, `report-limit`, `chat`, `reports`); uses a few free-tier Gemini requests |
+| Secrets | `npm run check:secrets` (repository root) | Scans every commit for API keys, tokens and connection strings; values are masked in the output |
+
+The unit and integration tests need no API keys and never touch your own database.
+
+## Evaluation
+
+Measured on the sample manuals in `docs/sample-manuals` with the 22 questions in
+`ai-service/eval/kb_eval_set.json` (each with the expected manual and page).
+
+**Retrieval** (`scripts/evaluate_retrieval.py`):
+
+| Strategy | Hit@1 | Hit@3 | MRR |
+| -------- | ----- | ----- | --- |
+| Dense (BGE) only | 77% | 95% | 0.86 |
+| BM25 only | 82% | 91% | 0.87 |
+| Hybrid (RRF) | 77% | 95% | 0.86 |
+| **Hybrid + reranker (used)** | **86%** | **100%** | **0.92** |
+
+**Answers** (`scripts/evaluate_answers.py`, real pipeline, model `gemini-3.5-flash-lite`, no web search;
+full results in `ai-service/eval/answer_eval_results.json`):
+
+| Metric | Result |
+| ------ | ------ |
+| Answers citing at least one source | 100% |
+| Answers citing the expected manual page | 100% |
+| Invented citations (removed by validation) | 0 |
+| Answers that said the documents do not fully cover the question | 2 of 22 |
+| Off-topic questions declined instead of answered from general knowledge | 4 of 4 |
+| Median answer time | 5.1 s |
+
+This is a small set on fictional manuals; it shows the pipeline behaves as designed, not how it
+performs on every real manual.
+
+## Accessibility
+
+The interface targets WCAG 2.1 AA: text and controls meet contrast requirements, every page works
+with the keyboard alone (skip link, visible focus, focus kept inside dialogs and returned on close),
+and form fields, icon-only buttons and status messages are labelled for screen readers. It was
+checked with axe-core on every page and with a keyboard-only walkthrough.
+
 ## License
 
 To be added in Phase 13.

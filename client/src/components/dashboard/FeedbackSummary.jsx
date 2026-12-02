@@ -97,12 +97,12 @@ export function FeedbackSummary({ feedback }) {
                         <p className="flex items-center gap-1.5 text-sm font-medium text-steel-900">
                           {f.targetType === 'message' && (
                             <MessageSquareText
-                              className="size-3.5 text-steel-400"
+                              className="size-3.5 text-steel-500"
                               aria-label="Chat answer"
                             />
                           )}
                           {FEEDBACK_LABEL[f.type]}
-                          <span className="ml-auto text-xs font-normal text-steel-400">
+                          <span className="ml-auto text-xs font-normal text-steel-500">
                             {timeAgo(f.at)}
                           </span>
                         </p>

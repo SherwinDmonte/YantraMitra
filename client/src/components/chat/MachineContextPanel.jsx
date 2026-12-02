@@ -80,16 +80,16 @@ export function MachineContextPanel({ session }) {
       {open && (
         <div className="grid gap-4 border-t border-steel-800 px-5 py-4 text-sm md:grid-cols-2">
           <div>
-            <p className="text-xs font-semibold text-steel-400 uppercase">Reported problem</p>
+            <p className="text-xs font-semibold text-steel-500 uppercase">Reported problem</p>
             <p className="mt-1 text-steel-200">{session.problemDescription}</p>
             {session.symptoms?.length > 0 && (
-              <p className="mt-2 text-xs text-steel-400">Symptoms: {session.symptoms.join(', ')}</p>
+              <p className="mt-2 text-xs text-steel-500">Symptoms: {session.symptoms.join(', ')}</p>
             )}
           </div>
           <div>
             {session.report?.problemSummary && (
               <>
-                <p className="text-xs font-semibold text-steel-400 uppercase">Report summary</p>
+                <p className="text-xs font-semibold text-steel-500 uppercase">Report summary</p>
                 <p className="mt-1 text-steel-200">
                   {session.report.problemSummary.replace(
                     /\s*\[S\d{1,3}(?:\s*,\s*S\d{1,3})*\]/g,
@@ -102,7 +102,7 @@ export function MachineContextPanel({ session }) {
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                 {details.map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="text-steel-400">{k}</dt>
+                    <dt className="text-steel-500">{k}</dt>
                     <dd className="text-steel-200">{v}</dd>
                   </div>
                 ))}

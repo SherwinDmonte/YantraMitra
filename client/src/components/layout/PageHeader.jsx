@@ -4,7 +4,7 @@ export function PageHeader({ title, description, actions, eyebrow }) {
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && (
-          <p className="mb-1 text-xs font-semibold tracking-wider text-brand-600 uppercase">
+          <p className="mb-1 text-xs font-semibold tracking-wider text-brand-700 uppercase">
             {eyebrow}
           </p>
         )}
