@@ -302,8 +302,11 @@ The unit and integration tests need no API keys and never touch your own databas
 
 ## Evaluation
 
-Measured on the sample manuals in `docs/sample-manuals` with the 22 questions in
-`ai-service/eval/kb_eval_set.json` (each with the expected manual and page).
+Measured with the 22 questions in `ai-service/eval/kb_eval_set.json` on five publicly
+available manufacturer manuals (Atlas Copco GA250 compressor, Bosch Rexroth CytroPac
+hydraulic unit, ABB IRB 14000 robot, Siemens SINUMERIK 828D CNC, WEG W22 motor), downloaded
+from the manufacturers and uploaded locally. The manuals are not included in this
+repository; each question records the expected manual and page.
 
 **Retrieval** (`ai-service/scripts/evaluate_retrieval.py`):
 
@@ -327,8 +330,8 @@ Measured on the sample manuals in `docs/sample-manuals` with the 22 questions in
 | Off-topic questions declined instead of answered from general knowledge | 4 of 4 |
 | Median answer time | 5.1 s |
 
-This is a small set on fictional manuals; it shows the pipeline behaves as designed, not
-how it performs on every real manual.
+This is a small set (22 questions, 5 manuals); it shows the pipeline behaves as designed,
+not how it performs on every manual.
 
 ## Accessibility
 
@@ -350,7 +353,7 @@ keyboard-only walkthrough.
 - Embedded ChromaDB is single-process, which suits a local, single-team setup rather than
   a large multi-user deployment.
 - Free Gemini and Tavily quotas are small and change without notice.
-- The evaluation set is small and uses fictional manuals.
+- The evaluation set is small: 22 questions on 5 manuals.
 
 **Possible improvements**
 
@@ -359,7 +362,7 @@ keyboard-only walkthrough.
 - Image-based diagnosis: photos of a control panel, nameplate or damaged part
 - A faster ONNX or quantised reranker
 - Wiring diagrams and parts lists as structured data
-- A larger evaluation set built from real, licensed manuals
+- A larger evaluation set covering more manufacturers and document types
 - `httpOnly` cookie sessions and a client/server ChromaDB for a hosted, multi-user deployment
 
 ## Responsible use

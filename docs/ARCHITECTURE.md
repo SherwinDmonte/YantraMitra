@@ -148,7 +148,8 @@ flowchart TD
 | Reranking | A cross-encoder reads query and passage together, which judges relevance much better than comparing two embeddings, but is slow on a CPU, so it reorders only the top 10 fused candidates (D18). |
 | Thresholds | Weak chunks are dropped, and if the best one is still weak the answer is flagged as not covered by the documentation (D16), instead of letting the model guess. |
 
-Measured on the evaluation set (22 questions with known answer pages), adding the
+Measured on the evaluation set (22 questions with known answer pages in five public
+manufacturer manuals), adding the
 reranker moved the right page to first place for 86% of questions (dense only: 77%)
 and into the top 3 for all of them. See the README for the full table.
 
@@ -304,5 +305,6 @@ The interface was audited with axe-core (WCAG 2.1 AA) and a keyboard-only walkth
 - **Free tiers.** Gemini and Tavily quotas are small and change without notice. Daily
   limits, caching and model fallbacks keep the app usable, but heavy use needs paid
   plans.
-- **Evaluation size.** The evaluation set is small and uses fictional sample manuals;
-  it shows the pipeline behaves as designed, not how it performs on every real manual.
+- **Evaluation size.** The evaluation set is small (22 questions on five public
+  manufacturer manuals); it shows the pipeline behaves as designed, not how it performs
+  on every manual.
