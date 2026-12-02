@@ -387,5 +387,5 @@ keyboard-only walkthrough.
 
 [MIT](LICENSE) © 2026 Sherwin Dmonte
 
-Development progress and design decisions are tracked in [tasks.md](tasks.md); branch and
-commit conventions are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Design decisions and their reasons are recorded in [docs/DECISIONS.md](docs/DECISIONS.md);
+branch and commit conventions are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).

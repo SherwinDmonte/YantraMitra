@@ -67,3 +67,17 @@ desktop.ini
 
 # ---------- Claude Code local settings ----------
 .claude/settings.local.json
+
+# ---------- Local planning and scratch (D45) ----------
+# The task plan is kept locally; decisions live in docs/DECISIONS.md.
+tasks.md
+*.tmp
+*.bak
+*.orig
+tmp/
+temp/
+scratch/
+_*.mjs
+playwright-report/
+test-results/
+.vite/

@@ -31,7 +31,7 @@ Examples:
 ```
 feat(server): add JWT login endpoint
 chore(ai): pin chromadb and rank-bm25 versions
-docs: update tasks.md after phase 1
+docs: record decision D12 in DECISIONS.md
 ```
 
 ## Code Quality

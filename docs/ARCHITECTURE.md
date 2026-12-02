@@ -2,8 +2,7 @@
 
 This document explains how YantraMitra is built and why. For setup, see the
 [README](../README.md); for every endpoint, see [API.md](API.md). Design decisions are
-numbered (D1, D2, …) and recorded with their reasons in the Decision Log in
-[tasks.md](../tasks.md#5-decision-log).
+numbered (D1, D2, …) and recorded with their reasons in [DECISIONS.md](DECISIONS.md).
 
 ## 1. System overview
 
