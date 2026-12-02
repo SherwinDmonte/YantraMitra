@@ -30,7 +30,7 @@ def health() -> dict:
     return {
         "success": True,
         "service": "yantramitra-ai-service",
-        "version": "0.1.0",
+        "version": "1.0.0",
         "status": "ok" if chroma["status"] == "ok" else "degraded",
         "components": {
             "chromadb": chroma,

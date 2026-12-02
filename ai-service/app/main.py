@@ -63,7 +63,7 @@ def create_app() -> FastAPI:
             "Internal RAG and troubleshooting service. Called only by the YantraMitra "
             "Express backend; every `/internal/*` route requires the `X-Internal-API-Key` header."
         ),
-        version="0.1.0",
+        version="1.0.0",
         lifespan=lifespan,
     )
 

@@ -1,6 +1,6 @@
 {
   "name": "yantramitra",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "YantraMitra - AI-powered industrial troubleshooting assistant (MERN + FastAPI + Hybrid RAG)",
   "license": "MIT",

@@ -1,6 +1,6 @@
 {
   "name": "yantramitra-server",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "YantraMitra backend - Node.js + Express REST API",
   "main": "src/server.js",
   "scripts": {
